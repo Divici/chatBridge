@@ -10,17 +10,13 @@ export interface LabelProps
   extends React.LabelHTMLAttributes<HTMLLabelElement>,
     VariantProps<typeof labelVariants> {}
 
-const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
-  ({ className, ...props }, ref) => {
-    return (
-      <label
-        ref={ref}
-        className={cn(labelVariants(), className)}
-        {...props}
-      />
-    )
-  }
-)
-Label.displayName = "Label"
+function Label({ className, ...props }: LabelProps) {
+  return (
+    <label
+      className={cn(labelVariants(), className)}
+      {...props}
+    />
+  )
+}
 
 export { Label }
