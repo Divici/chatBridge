@@ -1,12 +1,27 @@
-import { NextRequest } from "next/server";
+import { NextRequest } from 'next/server';
+import { startGame, simplifyBoard, toFEN } from '@/lib/game-manager';
+import { jsonResponse, optionsResponse } from '../cors';
+
+export async function OPTIONS() {
+  return optionsResponse();
+}
 
 export async function POST(request: NextRequest) {
-  // TODO: Initialize a new chess game
-  return new Response(
-    JSON.stringify({ error: "Start game endpoint not yet implemented" }),
-    {
-      status: 501,
-      headers: { "Content-Type": "application/json" },
-    }
-  );
+  try {
+    const body = await request.json().catch(() => ({}));
+    const _color = body?.color ?? 'white'; // which color the user plays (informational for now)
+
+    const { gameId, state } = startGame();
+
+    return jsonResponse({
+      gameId,
+      fen: toFEN(state),
+      turn: state.turn === 'w' ? 'white' : 'black',
+      status: state.status,
+      board: simplifyBoard(state),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return jsonResponse({ error: message }, 500);
+  }
 }
