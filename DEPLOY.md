@@ -33,10 +33,10 @@ You need 4 external services configured before running the app. Do these in orde
 1. Go to [supabase.com](https://supabase.com) and create a new project.
 2. Pick a region close to your users, set a strong database password.
 3. Wait for the project to finish provisioning (~2 minutes).
-4. Go to **Project Settings > API** and copy:
+4. Go to **Project Settings > API Keys** and copy:
    - `Project URL` (this is your `NEXT_PUBLIC_SUPABASE_URL`)
-   - `anon public` key (this is your `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
-   - `service_role secret` key (this is your `SUPABASE_SERVICE_ROLE_KEY`)
+   - `Publishable` API key (this is your `NEXT_PUBLIC_SUPABASE_ANON_KEY` — safe to expose in the browser)
+   - `Secret` API key (this is your `SUPABASE_SERVICE_ROLE_KEY` — never expose this client-side)
 
 5. **Run the database migrations.** Go to **SQL Editor** in the Supabase dashboard and run each file in order. Copy-paste the contents of each file and click "Run":
 
