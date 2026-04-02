@@ -1,23 +1,27 @@
-interface ConversationPageProps {
-  params: Promise<{ conversationId: string }>;
-}
+import { getConversation } from "@/lib/db/conversations";
+import { getMessages } from "@/lib/db/messages";
+import { ChatContainer } from "@/components/chat/chat-container";
+import { notFound } from "next/navigation";
 
 export default async function ConversationPage({
   params,
-}: ConversationPageProps) {
+}: {
+  params: Promise<{ conversationId: string }>;
+}) {
   const { conversationId } = await params;
 
-  return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto p-4">
-        {/* TODO: Message list */}
-        <p className="text-muted-foreground">
-          Conversation: {conversationId}
-        </p>
-      </div>
-      <div className="border-t border-border p-4">
-        {/* TODO: Message input */}
-      </div>
-    </div>
-  );
+  let conversation;
+  try {
+    conversation = await getConversation(conversationId);
+  } catch {
+    notFound();
+  }
+
+  if (!conversation) {
+    notFound();
+  }
+
+  const messages = await getMessages(conversationId);
+
+  return <ChatContainer conversationId={conversationId} initialMessages={messages} />;
 }
