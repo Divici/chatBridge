@@ -11,6 +11,7 @@ import {
 } from "@/lib/db/app-sessions";
 import { saveMessage } from "@/lib/db/messages";
 import { updateConversationTitle } from "@/lib/db/conversations";
+import { getAccessToken } from "@/lib/oauth/google";
 import type { JSONSchema7 } from "@ai-sdk/provider";
 
 const openrouter = createOpenRouter({
@@ -27,8 +28,12 @@ interface OrchestratorParams {
  * Convert a plugin's JSON Schema tool definitions into AI SDK tool objects.
  * Uses `jsonSchema()` from the AI SDK so we pass raw JSON Schema directly
  * instead of trying to dynamically construct Zod types.
+ *
+ * For auth-required plugins, the tool checks for a valid OAuth token before
+ * executing. If no token exists, it returns an auth_required error so the
+ * client can prompt the user to connect their account.
  */
-function buildToolsFromPlugins(plugins: PluginConfig[]) {
+function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
   const tools: Record<string, CoreTool> = {};
 
   for (const plugin of plugins) {
@@ -37,6 +42,48 @@ function buildToolsFromPlugins(plugins: PluginConfig[]) {
         description: t.description,
         parameters: jsonSchema(t.parameters as JSONSchema7),
         execute: async (args) => {
+          // For auth-required plugins, check for a valid access token
+          if (plugin.authRequired && plugin.authProvider) {
+            const accessToken = await getAccessToken(userId, plugin.authProvider);
+
+            if (!accessToken) {
+              return {
+                error: "auth_required",
+                provider: plugin.authProvider,
+                message: `Please connect your ${plugin.name} account to use this feature.`,
+              };
+            }
+
+            // Call plugin API with the OAuth access token
+            const pluginUrl = plugin.url;
+            const endpoint = `${pluginUrl}/api/${t.name.replace(`${plugin.id}_`, "")}`;
+
+            try {
+              const response = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify(args),
+              });
+
+              if (!response.ok) {
+                const errorText = await response.text();
+                return {
+                  error: `Plugin API error: ${response.status} - ${errorText}`,
+                };
+              }
+
+              return await response.json();
+            } catch (error) {
+              return {
+                error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}`,
+              };
+            }
+          }
+
+          // Non-auth plugins: call directly without token
           const pluginUrl = plugin.url;
           const endpoint = `${pluginUrl}/api/${t.name.replace(`${plugin.id}_`, "")}`;
 
@@ -122,9 +169,9 @@ export async function orchestrate({
   const activeSessions = await getActiveSessions(conversationId);
   const completedSessions = await getCompletedSessions(conversationId);
 
-  // Build available tools from ALL enabled plugins
+  // Build available tools from ALL enabled plugins (pass userId for auth-gated tools)
   const availablePlugins = Object.values(PLUGIN_REGISTRY);
-  const tools = buildToolsFromPlugins(availablePlugins);
+  const tools = buildToolsFromPlugins(availablePlugins, userId);
 
   // Build plugin-aware system prompt
   const pluginContext = buildPluginContext(activeSessions, completedSessions);
