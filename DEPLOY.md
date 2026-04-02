@@ -30,44 +30,108 @@ You need 4 external services configured before running the app. Do these in orde
 
 ### 1. Supabase (Database + Auth)
 
-1. Go to [supabase.com](https://supabase.com) and create a new project.
-2. Pick a region close to your users, set a strong database password.
-3. Wait for the project to finish provisioning (~2 minutes).
-4. Go to **Project Settings > API Keys** and copy:
-   - `Project URL` (this is your `NEXT_PUBLIC_SUPABASE_URL`)
-   - `Publishable` API key (this is your `NEXT_PUBLIC_SUPABASE_ANON_KEY` — safe to expose in the browser)
-   - `Secret` API key (this is your `SUPABASE_SERVICE_ROLE_KEY` — never expose this client-side)
+Supabase gives you a Postgres database and user authentication in one service. No repo connection needed — you set it up entirely through their website.
 
-5. **Run the database migrations.** Go to **SQL Editor** in the Supabase dashboard and run each file in order. Copy-paste the contents of each file and click "Run":
+#### A. Create a Supabase Account and Project
 
-   ```
-   apps/web/supabase/migrations/00001_create_conversations.sql
-   apps/web/supabase/migrations/00002_create_plugin_tables.sql
-   apps/web/supabase/migrations/00003_create_oauth_tokens.sql
-   ```
+1. Go to [supabase.com](https://supabase.com) and click **Start your project** (or **Sign Up**).
+2. Sign up with GitHub, Google, or email — whatever is easiest.
+3. Once logged in, you'll see the Supabase dashboard. Click **New Project**.
+4. Fill in:
+   - **Organization**: Select your default org (or create one — just give it any name like "Personal").
+   - **Project name**: `chatbridge` (or any name you like)
+   - **Database password**: Click **Generate a password** and save it somewhere safe. You won't need this password in the app, but you need it if you ever want to connect directly to the database.
+   - **Region**: Pick the one closest to you (e.g., "East US" if you're on the US East Coast).
+5. Click **Create new project**.
+6. Wait for provisioning to finish — you'll see a loading screen for 1-2 minutes. When it's done, you'll see the project dashboard.
 
-   Each migration should show "Success. No rows returned." That's correct.
+#### B. Get Your API Keys
 
-6. **Verify tables exist.** Go to **Table Editor** in the Supabase dashboard. You should see:
+1. In the left sidebar of your project dashboard, click the **gear icon** (⚙️) at the bottom to go to **Project Settings**.
+2. Click **API** (under the "Configuration" section in the left sidebar).
+3. You'll see a section with your keys. Copy these three values and save them somewhere (a text file, sticky note, etc.):
+
+   | What you see on the page | What to copy | Env var name |
+   |--------------------------|-------------|--------------|
+   | **Project URL** | The URL that looks like `https://abcdefgh.supabase.co` | `NEXT_PUBLIC_SUPABASE_URL` |
+   | **Publishable** API key (under "Project API keys") | The long `eyJ...` string | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+   | **Secret** API key (click "Reveal" to see it) | The long `eyJ...` string | `SUPABASE_SERVICE_ROLE_KEY` |
+
+   > **Important**: The "Publishable" key is safe to use in browser code. The "Secret" key must ONLY be used on the server — never put it in `NEXT_PUBLIC_` variables.
+
+#### C. Create the Database Tables (Run Migrations)
+
+The app needs 5 tables in the database. You create them by running SQL commands in Supabase's built-in SQL editor. **You do NOT need to connect your code repo to Supabase.** You just paste SQL and click run.
+
+1. In the left sidebar of your project, click **SQL Editor** (it has a `>_` icon).
+2. You'll see a blank editor. This is where you paste SQL.
+
+**Migration 1 of 3: Conversations and Messages**
+
+3. Open the file `apps/web/supabase/migrations/00001_create_conversations.sql` in your code editor (VS Code, etc.).
+4. Select ALL the text in that file and copy it (Ctrl+A, Ctrl+C).
+5. Go back to the Supabase SQL Editor in your browser. Click inside the editor area and paste (Ctrl+V).
+6. Click the green **Run** button (or press Ctrl+Enter).
+7. You should see a green bar at the bottom saying **"Success. No rows returned."** — this is correct! The SQL created tables, it didn't return data.
+
+**Migration 2 of 3: Plugin Tables**
+
+8. Clear the SQL editor (select all text and delete it, or click **New query** at the top if available).
+9. Open `apps/web/supabase/migrations/00002_create_plugin_tables.sql` in your code editor.
+10. Copy all the text and paste it into the Supabase SQL Editor.
+11. Click **Run**. You should see "Success. No rows returned." again.
+
+**Migration 3 of 3: OAuth Connections**
+
+12. Clear the editor again.
+13. Open `apps/web/supabase/migrations/00003_create_oauth_tokens.sql` in your code editor.
+14. Copy all the text and paste it into the Supabase SQL Editor.
+15. Click **Run**. You should see "Success. No rows returned."
+
+#### D. Verify the Tables Were Created
+
+1. In the left sidebar, click **Table Editor** (it has a grid/table icon).
+2. You should see these 5 tables listed on the left side:
    - `conversations`
    - `messages`
    - `plugins`
    - `app_sessions`
    - `oauth_connections`
+3. If you click on any table, it will show "No rows found" — that's expected, the tables are empty until you start using the app.
+
+> **If you don't see all 5 tables**: Go back to SQL Editor and check if any migration had an error. Common issues:
+> - Running migrations out of order (migration 2 references tables from migration 1)
+> - Running the same migration twice (you'll get "already exists" errors — these are harmless due to `if not exists`, but the policies might show "already exists" errors; you can ignore those)
+
+#### E. Enable Email Auth (Already Enabled by Default)
+
+Supabase enables email/password authentication by default. No extra steps needed. When users sign up through the ChatBridge login page, Supabase handles everything.
+
+> **Note**: By default, Supabase requires email confirmation. For local development, you can disable this: Go to **Authentication > Providers > Email** and turn off **"Confirm email"**. This lets you sign up and immediately use the account without checking your email.
 
 ### 2. OpenRouter (AI/LLM)
 
-1. Go to [openrouter.ai](https://openrouter.ai) and create an account.
-2. Go to **Keys** and create a new API key.
-3. Copy the key — this is your `OPENROUTER_API_KEY`.
-4. Add credits to your account (the free tier has limited usage).
+OpenRouter is a proxy that gives you access to many AI models (Claude, GPT-4, etc.) through one API key.
+
+1. Go to [openrouter.ai](https://openrouter.ai) and click **Sign In** (top right).
+2. Sign in with Google, GitHub, or email.
+3. Once logged in, click on your profile icon (top right) and go to **Keys** (or visit [openrouter.ai/keys](https://openrouter.ai/keys) directly).
+4. Click **Create Key**.
+5. Give it a name like "ChatBridge" and click **Create**.
+6. Copy the key that appears (starts with `sk-or-v1-...`). **Save this immediately** — you won't be able to see it again.
+7. This is your `OPENROUTER_API_KEY`.
+8. **Add credits**: Go to [openrouter.ai/credits](https://openrouter.ai/credits) and add at least $5. Without credits, API calls will fail. (Some free models exist, but the app is configured to use Claude which requires credits.)
 
 ### 3. OpenWeatherMap (Weather Plugin)
 
-1. Go to [openweathermap.org](https://openweathermap.org/api) and sign up.
-2. Go to **API keys** in your account.
-3. Copy (or generate) an API key — this is your `OPENWEATHERMAP_API_KEY`.
-4. Note: New API keys take ~10 minutes to activate. The weather plugin falls back to mock data if the key isn't working yet.
+OpenWeatherMap provides weather data. The free tier is plenty for this project.
+
+1. Go to [openweathermap.org](https://openweathermap.org) and click **Sign In** (top right). If you don't have an account, click **Create an Account**.
+2. After signing in, hover over your username (top right) and click **My API keys** (or go to [home.openweathermap.org/api_keys](https://home.openweathermap.org/api_keys)).
+3. You'll see a "Default" key already created. Copy it — this is your `OPENWEATHERMAP_API_KEY`.
+4. If there's no key, type a name like "ChatBridge" in the "Create key" field and click **Generate**.
+
+> **Important**: New API keys take **up to 10 minutes** to start working. If weather requests fail right after setup, just wait. The weather plugin shows mock data (San Francisco weather) as a fallback, so the app still works while the key activates.
 
 ### 4. Google Cloud (Calendar Plugin OAuth)
 
