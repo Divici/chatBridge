@@ -188,3 +188,13 @@ storybook-static
 .gstack/
 .worktrees/
 .claude/worktrees/
+
+# ChatBridge monorepo
+apps/*/node_modules
+apps/*/.next
+apps/*/.env
+apps/*/.env.local
+packages/*/node_modules
+STUDY_GUIDE.md
+memory-bank/
+.claude/
