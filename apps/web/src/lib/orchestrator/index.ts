@@ -1,0 +1,190 @@
+import { streamText, tool, jsonSchema, type CoreTool } from "ai";
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import {
+  PLUGIN_REGISTRY,
+  getPlugin,
+  type PluginConfig,
+} from "@/lib/plugins/registry";
+import {
+  getActiveSessions,
+  getCompletedSessions,
+} from "@/lib/db/app-sessions";
+import { saveMessage } from "@/lib/db/messages";
+import { updateConversationTitle } from "@/lib/db/conversations";
+import type { JSONSchema7 } from "@ai-sdk/provider";
+
+const openrouter = createOpenRouter({
+  apiKey: process.env.OPENROUTER_API_KEY!,
+});
+
+interface OrchestratorParams {
+  messages: Array<{ role: string; content: string }>;
+  conversationId: string;
+  userId: string;
+}
+
+/**
+ * Convert a plugin's JSON Schema tool definitions into AI SDK tool objects.
+ * Uses `jsonSchema()` from the AI SDK so we pass raw JSON Schema directly
+ * instead of trying to dynamically construct Zod types.
+ */
+function buildToolsFromPlugins(plugins: PluginConfig[]) {
+  const tools: Record<string, CoreTool> = {};
+
+  for (const plugin of plugins) {
+    for (const t of plugin.tools) {
+      tools[t.name] = tool({
+        description: t.description,
+        parameters: jsonSchema(t.parameters as JSONSchema7),
+        execute: async (args) => {
+          const pluginUrl = plugin.url;
+          const endpoint = `${pluginUrl}/api/${t.name.replace(`${plugin.id}_`, "")}`;
+
+          try {
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(args),
+            });
+
+            if (!response.ok) {
+              const errorText = await response.text();
+              return {
+                error: `Plugin API error: ${response.status} - ${errorText}`,
+              };
+            }
+
+            return await response.json();
+          } catch (error) {
+            return {
+              error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}`,
+            };
+          }
+        },
+      });
+    }
+  }
+
+  return tools;
+}
+
+/**
+ * Build context about active plugin sessions for the system prompt.
+ */
+function buildPluginContext(
+  activeSessions: Array<{
+    plugin_id: string;
+    app_state: Record<string, unknown>;
+    context_summary: string | null;
+  }>,
+  completedSessions: Array<{
+    plugin_id: string;
+    context_summary: string | null;
+  }>
+): string {
+  const parts: string[] = [];
+
+  if (activeSessions.length > 0) {
+    parts.push("## Active App Sessions");
+    for (const session of activeSessions) {
+      const plugin = getPlugin(session.plugin_id);
+      if (plugin) {
+        parts.push(`- **${plugin.name}** is currently active.`);
+        if (session.context_summary) {
+          parts.push(`  Current state: ${session.context_summary}`);
+        }
+      }
+    }
+  }
+
+  if (completedSessions.length > 0) {
+    parts.push("## Completed App Sessions");
+    for (const session of completedSessions) {
+      const plugin = getPlugin(session.plugin_id);
+      if (plugin) {
+        parts.push(`- **${plugin.name}** completed.`);
+        if (session.context_summary) {
+          parts.push(`  Result: ${session.context_summary}`);
+        }
+      }
+    }
+  }
+
+  return parts.join("\n");
+}
+
+export async function orchestrate({
+  messages,
+  conversationId,
+  userId,
+}: OrchestratorParams) {
+  // Get active and completed plugin sessions for context
+  const activeSessions = await getActiveSessions(conversationId);
+  const completedSessions = await getCompletedSessions(conversationId);
+
+  // Build available tools from ALL enabled plugins
+  const availablePlugins = Object.values(PLUGIN_REGISTRY);
+  const tools = buildToolsFromPlugins(availablePlugins);
+
+  // Build plugin-aware system prompt
+  const pluginContext = buildPluginContext(activeSessions, completedSessions);
+  const availableApps = availablePlugins
+    .map((p) => `- **${p.name}**: ${p.description}`)
+    .join("\n");
+
+  const systemPrompt = `You are ChatBridge, a helpful AI assistant with access to third-party apps.
+
+## Available Apps
+${availableApps}
+
+## How to Use Apps
+When a user wants to use an app, call the appropriate tool. For example:
+- "Let's play chess" → call chess_start_game
+- "What's the weather in Tokyo?" → call weather_get_current
+- "Show my calendar" → call gcal_list_events
+
+When an app has an active session, prefer using that app's tools for related questions.
+When an app completes, you can discuss the results naturally.
+
+${pluginContext}
+
+## Guidelines
+- Be concise and helpful
+- Format responses in markdown when appropriate
+- If a tool call fails, explain the error to the user naturally
+- Don't invoke app tools for unrelated queries (e.g., don't start chess when asked about math)`;
+
+  // Save the latest user message
+  const lastMessage = messages[messages.length - 1];
+  if (lastMessage?.role === "user") {
+    await saveMessage(conversationId, "user", lastMessage.content);
+
+    // Auto-title from first user message
+    const userMessages = messages.filter((m) => m.role === "user");
+    if (userMessages.length === 1) {
+      await updateConversationTitle(
+        conversationId,
+        lastMessage.content.substring(0, 100)
+      );
+    }
+  }
+
+  // Stream with tools
+  const result = streamText({
+    model: openrouter("anthropic/claude-sonnet-4-20250514"),
+    system: systemPrompt,
+    messages: messages as Array<{
+      role: "user" | "assistant" | "system";
+      content: string;
+    }>,
+    tools,
+    maxSteps: 5,
+    onFinish: async ({ text }) => {
+      if (text) {
+        await saveMessage(conversationId, "assistant", text);
+      }
+    },
+  });
+
+  return result;
+}

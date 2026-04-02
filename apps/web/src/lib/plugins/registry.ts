@@ -1,0 +1,218 @@
+import type { PluginManifest } from "@chatbridge/bridge-types";
+
+export interface PluginConfig extends PluginManifest {
+  authRequired: boolean;
+  authProvider?: string;
+  authScopes?: string[];
+  sideEffectTools: string[]; // tool names that require user approval
+}
+
+// Plugin URL is determined at runtime from environment
+function getPluginUrl(envVar: string, fallback: string): string {
+  return process.env[envVar] || fallback;
+}
+
+export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
+  chess: {
+    id: "chess",
+    name: "Chess",
+    description:
+      "Play chess with an interactive board. The AI can analyze positions and suggest moves.",
+    version: "1.0.0",
+    url: getPluginUrl("NEXT_PUBLIC_CHESS_APP_URL", "http://localhost:3001"),
+    icon: "♟️",
+    tools: [
+      {
+        name: "chess_start_game",
+        description:
+          "Start a new chess game. Returns the initial board state.",
+        parameters: {
+          type: "object",
+          properties: {
+            color: {
+              type: "string",
+              enum: ["white", "black"],
+              description:
+                "The color the user plays as. Defaults to white.",
+            },
+          },
+        },
+      },
+      {
+        name: "chess_make_move",
+        description:
+          "Make a chess move on the board. Use standard algebraic notation (e.g., 'e4', 'Nf3', 'O-O').",
+        parameters: {
+          type: "object",
+          properties: {
+            move: {
+              type: "string",
+              description: "The move in standard algebraic notation",
+            },
+          },
+          required: ["move"],
+        },
+      },
+      {
+        name: "chess_get_board_state",
+        description:
+          "Get the current state of the chess board including position, legal moves, and game status.",
+        parameters: { type: "object", properties: {} },
+      },
+      {
+        name: "chess_analyze_position",
+        description:
+          "Analyze the current chess position and suggest the best move.",
+        parameters: { type: "object", properties: {} },
+      },
+    ],
+    permissions: [],
+    sandbox: { allowScripts: true, allowSameOrigin: false, allowPopups: false },
+    authRequired: false,
+    sideEffectTools: [],
+  },
+  weather: {
+    id: "weather",
+    name: "Weather",
+    description:
+      "Check current weather conditions and forecasts for any location.",
+    version: "1.0.0",
+    url: getPluginUrl(
+      "NEXT_PUBLIC_WEATHER_APP_URL",
+      "http://localhost:3002"
+    ),
+    icon: "🌤️",
+    tools: [
+      {
+        name: "weather_get_current",
+        description: "Get the current weather for a location.",
+        parameters: {
+          type: "object",
+          properties: {
+            location: {
+              type: "string",
+              description:
+                "City name or location (e.g., 'San Francisco', 'London, UK')",
+            },
+          },
+          required: ["location"],
+        },
+      },
+      {
+        name: "weather_get_forecast",
+        description: "Get a 5-day weather forecast for a location.",
+        parameters: {
+          type: "object",
+          properties: {
+            location: {
+              type: "string",
+              description: "City name or location",
+            },
+          },
+          required: ["location"],
+        },
+      },
+    ],
+    permissions: [],
+    sandbox: { allowScripts: true, allowSameOrigin: false, allowPopups: false },
+    authRequired: false,
+    sideEffectTools: [],
+  },
+  gcal: {
+    id: "gcal",
+    name: "Google Calendar",
+    description: "View and manage your Google Calendar events.",
+    version: "1.0.0",
+    url: getPluginUrl("NEXT_PUBLIC_GCAL_APP_URL", "http://localhost:3003"),
+    icon: "📅",
+    tools: [
+      {
+        name: "gcal_list_events",
+        description: "List upcoming calendar events.",
+        parameters: {
+          type: "object",
+          properties: {
+            maxResults: {
+              type: "number",
+              description: "Max events to return (default 10)",
+            },
+            timeMin: {
+              type: "string",
+              description: "Start time in ISO format",
+            },
+            timeMax: {
+              type: "string",
+              description: "End time in ISO format",
+            },
+          },
+        },
+      },
+      {
+        name: "gcal_create_event",
+        description: "Create a new calendar event.",
+        parameters: {
+          type: "object",
+          properties: {
+            summary: {
+              type: "string",
+              description: "Event title",
+            },
+            description: {
+              type: "string",
+              description: "Event description",
+            },
+            startTime: {
+              type: "string",
+              description: "Start time in ISO format",
+            },
+            endTime: {
+              type: "string",
+              description: "End time in ISO format",
+            },
+            location: {
+              type: "string",
+              description: "Event location",
+            },
+          },
+          required: ["summary", "startTime", "endTime"],
+        },
+      },
+      {
+        name: "gcal_delete_event",
+        description: "Delete a calendar event by ID.",
+        parameters: {
+          type: "object",
+          properties: {
+            eventId: {
+              type: "string",
+              description: "The event ID to delete",
+            },
+          },
+          required: ["eventId"],
+        },
+      },
+    ],
+    permissions: [],
+    sandbox: { allowScripts: true, allowSameOrigin: false, allowPopups: false },
+    authRequired: true,
+    authProvider: "google",
+    authScopes: ["https://www.googleapis.com/auth/calendar"],
+    sideEffectTools: ["gcal_create_event", "gcal_delete_event"],
+  },
+};
+
+export function getPlugin(id: string): PluginConfig | undefined {
+  return PLUGIN_REGISTRY[id];
+}
+
+export function getAllPlugins(): PluginConfig[] {
+  return Object.values(PLUGIN_REGISTRY);
+}
+
+export function getPluginByToolName(
+  toolName: string
+): PluginConfig | undefined {
+  return Object.values(PLUGIN_REGISTRY).find((p) =>
+    p.tools.some((t) => t.name === toolName)
+  );
+}
