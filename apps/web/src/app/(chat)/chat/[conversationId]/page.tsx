@@ -23,5 +23,11 @@ export default async function ConversationPage({
 
   const messages = await getMessages(conversationId);
 
-  return <ChatContainer conversationId={conversationId} initialMessages={messages} />;
+  return (
+    <ChatContainer
+      conversationId={conversationId}
+      userId={conversation.user_id}
+      initialMessages={messages}
+    />
+  );
 }

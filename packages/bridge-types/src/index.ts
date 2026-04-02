@@ -73,3 +73,6 @@ export type { PluginManifest } from "./manifest.js";
 // Validators
 export { parseShellMessage, parsePluginMessage, parseSSEEvent } from "./validators.js";
 export type { ParseResult } from "./validators.js";
+
+// Bridge client (for plugin apps)
+export { BridgeClient } from "./bridge-client.js";
