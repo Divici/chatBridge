@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.env
+**/.env.local
+**/dist
+.git
+.claude
+memory-bank
+STUDY_GUIDE.md
