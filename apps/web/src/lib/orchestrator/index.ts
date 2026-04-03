@@ -235,14 +235,36 @@ ${pluginContext}
     }
   }
 
+  // Build the final messages array, injecting current app state before the
+  // last user message so the AI sees fresh context instead of stale tool results
+  const augmentedMessages = [...messages] as Array<{
+    role: "user" | "assistant" | "system";
+    content: string;
+  }>;
+
+  // Inject current chess state into conversation context
+  for (const session of activeSessions) {
+    if (session.plugin_id === "chess" && session.app_state) {
+      const fen = session.app_state.fen as string | undefined;
+      const turn = session.app_state.turn as string | undefined;
+      const summary = session.context_summary;
+      if (fen) {
+        // Insert a system message right before the last user message
+        const stateMsg = {
+          role: "system" as const,
+          content: `[LIVE CHESS BOARD STATE — this overrides any earlier board data]\nFEN: ${fen}\nTurn: ${turn === "w" ? "White" : "Black"}\n${summary ? `Last move: ${summary}` : ""}\nYou MUST base all chess advice on this position, not on any earlier tool results.`,
+        };
+        // Insert before the last message
+        augmentedMessages.splice(augmentedMessages.length - 1, 0, stateMsg);
+      }
+    }
+  }
+
   // Stream with tools
   const result = streamText({
     model: openrouter("anthropic/claude-sonnet-4"),
     system: systemPrompt,
-    messages: messages as Array<{
-      role: "user" | "assistant" | "system";
-      content: string;
-    }>,
+    messages: augmentedMessages,
     tools,
     maxSteps: 5,
     onFinish: async ({ text }) => {
