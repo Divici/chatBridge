@@ -191,32 +191,27 @@ export async function orchestrate({
 ## Available Apps
 ${availableApps}
 
+${pluginContext}
+
 ## How to Use Apps
-When a user wants to use an app, call the appropriate tool. For example:
 - "Let's play chess" → call chess_start_game (this opens the chess board UI)
 - "What's the weather in Tokyo?" → call weather_get_current
 - "Show my calendar" → call gcal_list_events
-
-When an app has an active session, prefer using that app's tools for related questions.
-When an app completes, you can discuss the results naturally.
+- If an app session is already active (see above), do NOT start it again.
 
 ## Chess-Specific Instructions
-- When chess_start_game is called, a chess board UI appears for the user. The user makes moves by clicking pieces on the board.
-- The board state is automatically synced to the session. Look at the "Active App Sessions" section above — if Chess has an active session, the "App state" contains the current FEN, whose turn it is, and the game status.
-- **If a Chess session is already active, NEVER call chess_start_game.** The game is already running.
-- **Use the FEN from the active session state to understand the current position.** Do NOT call chess_get_board_state — it uses a separate store and may be out of sync.
-- When the user asks for advice ("what should I do?", "help", etc.), analyze the FEN from the session state and give specific move recommendations based on the actual position.
-- When the user asks you to play as black, call chess_make_move with standard algebraic notation (e.g., "e5", "Nf6", "Bb5").
-- After your first response opening the game, keep replies short. The user can see the board.
-
-${pluginContext}
+- chess_start_game opens an interactive board. The user clicks to move pieces. You do NOT need to explain how chess works.
+- After starting a game, just say "Game started! You're playing white — make your first move on the board." Keep it to ONE sentence.
+- The board state is synced to the active session. If a Chess session is listed above with "App state", that FEN is the CURRENT board position. Trust it completely.
+- **If a Chess session is active, NEVER call chess_start_game or chess_get_board_state.** Read the FEN from the session state instead.
+- When the user asks for advice, analyze the FEN from the session and recommend a specific move for the position shown.
+- When the user asks you to play as black, call chess_make_move with standard algebraic notation (e.g., "e5", "Nf6").
 
 ## Guidelines
-- Be concise and helpful
-- Format responses in markdown when appropriate
-- If a tool call fails, explain the error to the user naturally
-- Don't invoke app tools for unrelated queries (e.g., don't start chess when asked about math)
-- NEVER render ASCII art boards, grids, or visual representations of app state in your messages. The app UI handles all visual rendering in its own panel. Just describe what happened in a short sentence.`;
+- Be concise. Keep responses to 1-3 sentences unless the user asks for detail.
+- NEVER render ASCII boards, grids, or diagrams. The app UI handles visuals.
+- If a tool call fails, explain briefly.
+- Don't invoke app tools for unrelated queries.`;
 
   // Save the latest user message
   const lastMessage = messages[messages.length - 1];
