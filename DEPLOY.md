@@ -227,19 +227,19 @@ pnpm dev
 **Terminal 2 — Chess (port 3001):**
 ```bash
 cd apps/chess
-pnpm dev -- -p 3001
+pnpm next dev -p 3001
 ```
 
 **Terminal 3 — Weather (port 3002):**
 ```bash
 cd apps/weather
-pnpm dev -- -p 3002
+pnpm next dev -p 3002
 ```
 
 **Terminal 4 — Google Calendar (port 3003):**
 ```bash
 cd apps/gcal
-pnpm dev -- -p 3003
+pnpm next dev -p 3003
 ```
 
 ### Step 4: Open the App
