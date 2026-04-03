@@ -51,8 +51,9 @@ export class BridgeManager {
   private handleMessage(event: MessageEvent) {
     if (this.destroyed) return;
 
-    // Validate origin
-    if (event.origin !== this.pluginOrigin) return;
+    // Validate origin — sandboxed iframes without allow-same-origin
+    // report origin as "null" (the string), so accept that too
+    if (event.origin !== this.pluginOrigin && event.origin !== "null") return;
 
     // Validate and parse message
     const result = parsePluginMessage(event.data);
@@ -107,7 +108,9 @@ export class BridgeManager {
 
   private send(message: ShellToPluginMessage) {
     if (!this.iframe.contentWindow) return;
-    this.iframe.contentWindow.postMessage(message, this.pluginOrigin);
+    // Sandboxed iframes without allow-same-origin have a "null" origin,
+    // so we must use "*" as the target origin for postMessage
+    this.iframe.contentWindow.postMessage(message, "*");
   }
 
   onMessage(handler: MessageHandler) {
