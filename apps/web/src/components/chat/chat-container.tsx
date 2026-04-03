@@ -80,14 +80,14 @@ export function ChatContainer({
       e.preventDefault();
       if (!input.trim() || isLoading) return;
 
-      // Request fresh state from all active plugins
+      // Request fresh state from all active plugins before sending
       const pluginStates = await collectPluginStates();
 
       // Submit with plugin states attached in the body
+      // The body here merges with the hook-level body ({ conversationId })
       handleSubmit(e, {
         body: {
-          conversationId,
-          pluginStates,
+          pluginStates: pluginStates.length > 0 ? pluginStates : undefined,
         },
       });
     },

@@ -3,6 +3,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
   PLUGIN_REGISTRY,
   getPlugin,
+  getPluginByToolName,
   type PluginConfig,
 } from "@/lib/plugins/registry";
 import {
@@ -267,25 +268,44 @@ ${hasActivePlugins ? "- A live chess state is shown above. That FEN is the CURRE
     }
   }
 
-  // Inject live plugin state as a system message right before the user's message
-  const augmentedMessages = [...messages] as Array<{
-    role: "user" | "assistant" | "system";
-    content: string;
-  }>;
+  // Build the messages array for the LLM
+  // When we have live plugin state, strip tool call messages that contain
+  // stale data (e.g., chess_start_game returning the initial FEN) so the
+  // AI can only see the fresh state we inject.
+  const activePluginIds = new Set((pluginStates ?? []).map((ps) => ps.pluginId));
 
+  let augmentedMessages = messages
+    .filter((msg: { role: string; toolInvocations?: Array<{ toolName: string }> }) => {
+      // Remove assistant messages that only contain tool calls for active plugins
+      // These have stale board data that confuses the AI
+      if (msg.role === "assistant" && msg.toolInvocations && activePluginIds.size > 0) {
+        const allToolsAreActivePlugins = msg.toolInvocations.every((inv: { toolName: string }) => {
+          const plugin = getPluginByToolName(inv.toolName);
+          return plugin && activePluginIds.has(plugin.id);
+        });
+        // Only filter if the message ONLY has tool calls (no text content)
+        if (allToolsAreActivePlugins && (!('content' in msg) || !msg.content || msg.content === '')) {
+          return false;
+        }
+      }
+      return true;
+    }) as Array<{ role: "user" | "assistant" | "system"; content: string }>;
+
+  // Inject live plugin state as a system message right before the user's last message
   if (pluginStates && pluginStates.length > 0) {
     const stateParts = pluginStates.map((ps) => {
       const plugin = getPlugin(ps.pluginId);
       const name = plugin?.name ?? ps.pluginId;
       if (ps.pluginId === "chess") {
-        return `[LIVE ${name} STATE] FEN: ${ps.state.fen} | Turn: ${ps.state.turn === "w" ? "White" : "Black"} | ${ps.summary ?? ""}`;
+        return `[CURRENT ${name} BOARD — LIVE] FEN: ${ps.state.fen} | Turn: ${ps.state.turn === "w" ? "White" : "Black"} | Moves played: ${ps.state.moveCount ?? "?"} | ${ps.summary ?? ""}`;
       }
-      return `[LIVE ${name} STATE] ${JSON.stringify(ps.state)} | ${ps.summary ?? ""}`;
+      return `[CURRENT ${name} STATE — LIVE] ${JSON.stringify(ps.state)} | ${ps.summary ?? ""}`;
     });
 
+    augmentedMessages = [...augmentedMessages];
     augmentedMessages.splice(augmentedMessages.length - 1, 0, {
       role: "system",
-      content: stateParts.join("\n") + "\nBase your response on this live state, NOT on earlier tool results.",
+      content: stateParts.join("\n") + "\nThis is the ACTUAL current state. Respond based on THIS, not on any earlier data.",
     });
   }
 
