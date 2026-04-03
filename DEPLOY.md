@@ -103,11 +103,19 @@ The app needs 5 tables in the database. You create them by running SQL commands 
 > - Running migrations out of order (migration 2 references tables from migration 1)
 > - Running the same migration twice (you'll get "already exists" errors — these are harmless due to `if not exists`, but the policies might show "already exists" errors; you can ignore those)
 
-#### E. Enable Email Auth (Already Enabled by Default)
+#### E. Disable Email Confirmation (Required for Local Dev)
 
-Supabase enables email/password authentication by default. No extra steps needed. When users sign up through the ChatBridge login page, Supabase handles everything.
+By default, Supabase requires new users to confirm their email before they can log in. **You must disable this for local development**, otherwise login will fail with a `email_not_confirmed` error.
 
-> **Note**: By default, Supabase requires email confirmation. For local development, you can disable this: Go to **Authentication > Providers > Email** and turn off **"Confirm email"**. This lets you sign up and immediately use the account without checking your email.
+1. In the left sidebar, click **Authentication** (person icon).
+2. Click **Sign In Methods** (under "Configuration" in the left sub-menu).
+3. Find the **Email** provider and click on it to expand.
+4. Turn **OFF** the toggle for **"Confirm email"**.
+5. Click **Save**.
+
+Now users can sign up and immediately log in without needing to check their email.
+
+> **For production**: You may want to re-enable email confirmation and configure a custom SMTP provider under **Authentication > SMTP Settings** so confirmation emails come from your domain.
 
 ### 2. OpenRouter (AI/LLM)
 
