@@ -25,7 +25,6 @@ export function usePluginBridge(options: UsePluginBridgeOptions) {
 
   const iframeRef = useCallback(
     (iframe: HTMLIFrameElement | null) => {
-      // Clean up old bridge
       if (bridgeRef.current) {
         bridgeRef.current.destroy();
         bridgeRef.current = null;
@@ -45,7 +44,6 @@ export function usePluginBridge(options: UsePluginBridgeOptions) {
           bridge.sendInit();
         },
         onStateUpdate: async (payload) => {
-          // Persist state to server
           await fetch(`/api/sessions/${options.sessionId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -57,7 +55,6 @@ export function usePluginBridge(options: UsePluginBridgeOptions) {
           options.onStateUpdate?.(payload);
         },
         onCompletion: async (payload) => {
-          // Mark session as completed
           await fetch(`/api/sessions/${options.sessionId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -84,12 +81,17 @@ export function usePluginBridge(options: UsePluginBridgeOptions) {
     ]
   );
 
-  // Cleanup on unmount
+  // Request current state from the plugin iframe
+  const requestState = useCallback(async () => {
+    if (!bridgeRef.current) return null;
+    return bridgeRef.current.requestState();
+  }, []);
+
   useEffect(() => {
     return () => {
       bridgeRef.current?.destroy();
     };
   }, []);
 
-  return { iframeRef, isReady, bridge: bridgeRef };
+  return { iframeRef, isReady, bridge: bridgeRef, requestState };
 }

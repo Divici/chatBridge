@@ -32,6 +32,19 @@ export const BridgeToolResultSchema = z.object({
 export type BridgeToolResult = z.infer<typeof BridgeToolResultSchema>;
 
 /**
+ * BRIDGE_GET_STATE — Shell requests the plugin's current state.
+ * Plugin should respond with BRIDGE_STATE_UPDATE.
+ */
+export const BridgeGetStateSchema = z.object({
+  type: z.literal(ShellToPluginMessageType.BRIDGE_GET_STATE),
+  payload: z.object({
+    requestId: z.string(),
+  }),
+});
+
+export type BridgeGetState = z.infer<typeof BridgeGetStateSchema>;
+
+/**
  * BRIDGE_DESTROY — Shell tells the plugin to clean up.
  */
 export const BridgeDestroySchema = z.object({
@@ -46,6 +59,7 @@ export type BridgeDestroy = z.infer<typeof BridgeDestroySchema>;
 export const ShellToPluginMessageSchema = z.discriminatedUnion("type", [
   BridgeInitSchema,
   BridgeToolResultSchema,
+  BridgeGetStateSchema,
   BridgeDestroySchema,
 ]);
 

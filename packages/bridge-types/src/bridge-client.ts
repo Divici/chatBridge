@@ -2,6 +2,8 @@ import { ShellToPluginMessageType, PluginToShellMessageType } from "./constants"
 import type { BridgeInit } from "./shell-to-plugin";
 import { ShellToPluginMessageSchema } from "./shell-to-plugin";
 
+type StateProvider = () => { state: Record<string, unknown>; summary?: string };
+
 interface BridgeClientOptions {
   pluginId: string;
   onInit?: (payload: BridgeInit["payload"]) => void;
@@ -12,6 +14,7 @@ export class BridgeClient {
   private pluginId: string;
   private parentOrigin: string | null = null;
   private options: BridgeClientOptions;
+  private stateProvider: StateProvider | null = null;
 
   constructor(options: BridgeClientOptions) {
     this.pluginId = options.pluginId;
@@ -28,18 +31,31 @@ export class BridgeClient {
     }
   }
 
+  /**
+   * Register a callback that returns the plugin's current state.
+   * Called when the shell sends BRIDGE_GET_STATE.
+   */
+  onGetState(provider: StateProvider) {
+    this.stateProvider = provider;
+  }
+
   private handleMessage(event: MessageEvent) {
     const result = ShellToPluginMessageSchema.safeParse(event.data);
     if (!result.success) return;
 
-    // Remember parent origin for future messages
     this.parentOrigin = event.origin;
-
     const message = result.data;
 
     switch (message.type) {
       case ShellToPluginMessageType.BRIDGE_INIT:
         this.options.onInit?.(message.payload);
+        break;
+      case ShellToPluginMessageType.BRIDGE_GET_STATE:
+        // Respond with current state
+        if (this.stateProvider) {
+          const { state, summary } = this.stateProvider();
+          this.sendStateUpdate(state, summary);
+        }
         break;
       case ShellToPluginMessageType.BRIDGE_DESTROY:
         this.options.onDestroy?.();
@@ -78,8 +94,6 @@ export class BridgeClient {
 
   private sendToParent(message: unknown) {
     if (typeof window === "undefined") return;
-    // Use "*" for the target origin since we're in a sandboxed iframe
-    // (sandboxed iframes without allow-same-origin have a null origin)
     window.parent.postMessage(message, "*");
   }
 

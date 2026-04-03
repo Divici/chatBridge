@@ -174,29 +174,63 @@ function buildPluginContext(
   return parts.join("\n");
 }
 
+interface PluginStateFromClient {
+  pluginId: string;
+  state: Record<string, unknown>;
+  summary?: string;
+}
+
 export async function orchestrate({
   messages,
   conversationId,
   userId,
-}: OrchestratorParams) {
-  // Get active and completed plugin sessions for context
-  const activeSessions = await getActiveSessions(conversationId);
+  pluginStates,
+}: OrchestratorParams & { pluginStates?: PluginStateFromClient[] }) {
+  // Get completed sessions for context (history)
   const completedSessions = await getCompletedSessions(conversationId);
 
-  // Build available tools from ALL enabled plugins (pass userId for auth-gated tools)
+  // Build available tools from ALL enabled plugins
   const availablePlugins = Object.values(PLUGIN_REGISTRY);
   const tools = buildToolsFromPlugins(availablePlugins, userId);
 
-  // Build plugin-aware system prompt
-  const pluginContext = buildPluginContext(activeSessions, completedSessions);
+  // Build context from live plugin states (sent from client) + completed sessions
+  const pluginContext = buildPluginContext([], completedSessions);
   const availableApps = availablePlugins
     .map((p) => `- **${p.name}**: ${p.description}`)
     .join("\n");
+
+  // Build live state context from client-provided plugin states
+  let liveStateContext = "";
+  if (pluginStates && pluginStates.length > 0) {
+    const parts: string[] = [];
+    for (const ps of pluginStates) {
+      const plugin = getPlugin(ps.pluginId);
+      if (!plugin) continue;
+      parts.push(`## CURRENT ${plugin.name.toUpperCase()} STATE (LIVE FROM APP)`);
+      if (ps.pluginId === "chess") {
+        const fen = ps.state.fen as string | undefined;
+        const turn = ps.state.turn as string | undefined;
+        const status = ps.state.status as string | undefined;
+        parts.push(`FEN: ${fen ?? "unknown"}`);
+        parts.push(`Turn: ${turn === "w" ? "White" : "Black"}`);
+        parts.push(`Status: ${status ?? "active"}`);
+      } else {
+        parts.push(`Data: ${JSON.stringify(ps.state)}`);
+      }
+      if (ps.summary) parts.push(`Last update: ${ps.summary}`);
+      parts.push(`This is the REAL current state. Do NOT use data from earlier tool results.`);
+    }
+    liveStateContext = parts.join("\n");
+  }
+
+  const hasActivePlugins = (pluginStates ?? []).length > 0;
 
   const systemPrompt = `You are ChatBridge, a helpful AI assistant with access to third-party apps.
 
 ## Available Apps
 ${availableApps}
+
+${liveStateContext}
 
 ${pluginContext}
 
@@ -204,19 +238,18 @@ ${pluginContext}
 - "Let's play chess" → call chess_start_game (this opens the chess board UI)
 - "What's the weather in Tokyo?" → call weather_get_current
 - "Show my calendar" → call gcal_list_events
-- If an app session is already active (see above), do NOT start it again.
+${hasActivePlugins ? "- Active app states are shown above. Do NOT start an app that is already active." : ""}
 
 ## Chess-Specific Instructions
-- chess_start_game opens an interactive board. The user clicks to move pieces. You do NOT need to explain how chess works.
-- After starting a game, just say "Game started! You're playing white — make your first move on the board." Keep it to ONE sentence.
-- The board state is synced to the active session. If a Chess session is listed above with "App state", that FEN is the CURRENT board position. Trust it completely.
-- **If a Chess session is active, NEVER call chess_start_game or chess_get_board_state.** Read the FEN from the session state instead.
-- When the user asks for advice, analyze the FEN from the session and recommend a specific move for the position shown.
-- When the user asks you to play as black, call chess_make_move with standard algebraic notation (e.g., "e5", "Nf6").
+- chess_start_game opens an interactive board. The user clicks to move pieces.
+- After starting a game, respond with ONE short sentence only.
+${hasActivePlugins ? "- A live chess state is shown above. That FEN is the CURRENT board. NEVER call chess_start_game or chess_get_board_state when you can see a live state above." : ""}
+- When the user asks for advice, analyze the FEN shown above and recommend a specific move.
+- When the user asks you to play as black, call chess_make_move with algebraic notation.
 
 ## Guidelines
-- Be concise. Keep responses to 1-3 sentences unless the user asks for detail.
-- NEVER render ASCII boards, grids, or diagrams. The app UI handles visuals.
+- Be concise. 1-3 sentences unless the user asks for detail.
+- NEVER render ASCII boards, grids, or diagrams.
 - If a tool call fails, explain briefly.
 - Don't invoke app tools for unrelated queries.`;
 
@@ -225,7 +258,6 @@ ${pluginContext}
   if (lastMessage?.role === "user") {
     await saveMessage(conversationId, "user", lastMessage.content);
 
-    // Auto-title from first user message
     const userMessages = messages.filter((m) => m.role === "user");
     if (userMessages.length === 1) {
       await updateConversationTitle(
@@ -235,32 +267,28 @@ ${pluginContext}
     }
   }
 
-  // Build the final messages array, injecting current app state before the
-  // last user message so the AI sees fresh context instead of stale tool results
+  // Inject live plugin state as a system message right before the user's message
   const augmentedMessages = [...messages] as Array<{
     role: "user" | "assistant" | "system";
     content: string;
   }>;
 
-  // Inject current chess state into conversation context
-  for (const session of activeSessions) {
-    if (session.plugin_id === "chess" && session.app_state) {
-      const fen = session.app_state.fen as string | undefined;
-      const turn = session.app_state.turn as string | undefined;
-      const summary = session.context_summary;
-      if (fen) {
-        // Insert a system message right before the last user message
-        const stateMsg = {
-          role: "system" as const,
-          content: `[LIVE CHESS BOARD STATE — this overrides any earlier board data]\nFEN: ${fen}\nTurn: ${turn === "w" ? "White" : "Black"}\n${summary ? `Last move: ${summary}` : ""}\nYou MUST base all chess advice on this position, not on any earlier tool results.`,
-        };
-        // Insert before the last message
-        augmentedMessages.splice(augmentedMessages.length - 1, 0, stateMsg);
+  if (pluginStates && pluginStates.length > 0) {
+    const stateParts = pluginStates.map((ps) => {
+      const plugin = getPlugin(ps.pluginId);
+      const name = plugin?.name ?? ps.pluginId;
+      if (ps.pluginId === "chess") {
+        return `[LIVE ${name} STATE] FEN: ${ps.state.fen} | Turn: ${ps.state.turn === "w" ? "White" : "Black"} | ${ps.summary ?? ""}`;
       }
-    }
+      return `[LIVE ${name} STATE] ${JSON.stringify(ps.state)} | ${ps.summary ?? ""}`;
+    });
+
+    augmentedMessages.splice(augmentedMessages.length - 1, 0, {
+      role: "system",
+      content: stateParts.join("\n") + "\nBase your response on this live state, NOT on earlier tool results.",
+    });
   }
 
-  // Stream with tools
   const result = streamText({
     model: openrouter("anthropic/claude-sonnet-4"),
     system: systemPrompt,

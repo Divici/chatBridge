@@ -10,12 +10,14 @@ export {
 export {
   BridgeInitSchema,
   BridgeToolResultSchema,
+  BridgeGetStateSchema,
   BridgeDestroySchema,
   ShellToPluginMessageSchema,
 } from "./shell-to-plugin";
 export type {
   BridgeInit,
   BridgeToolResult,
+  BridgeGetState,
   BridgeDestroy,
   ShellToPluginMessage,
 } from "./shell-to-plugin";

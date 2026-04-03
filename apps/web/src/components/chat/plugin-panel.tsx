@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { forwardRef, useImperativeHandle, useState } from "react";
 import { usePluginBridge } from "@/hooks/use-plugin-bridge";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { BridgeStateUpdate } from "@chatbridge/bridge-types";
+
+export interface PluginPanelHandle {
+  requestState: () => Promise<BridgeStateUpdate["payload"] | null>;
+  pluginId: string;
+}
 
 interface PluginPanelProps {
   pluginId: string;
@@ -16,84 +22,87 @@ interface PluginPanelProps {
   onCompletion?: (summary: string | undefined) => void;
 }
 
-export function PluginPanel({
-  pluginId,
-  pluginUrl,
-  pluginName,
-  conversationId,
-  userId,
-  sessionId,
-  onClose,
-  onCompletion,
-}: PluginPanelProps) {
-  const [height, setHeight] = useState(600);
-  const [hasError, setHasError] = useState(false);
-
-  // Derive origin from URL
-  const pluginOrigin = new URL(pluginUrl).origin;
-
-  const { iframeRef, isReady } = usePluginBridge({
-    pluginId,
-    pluginOrigin,
-    conversationId,
-    userId,
-    sessionId,
-    onCompletion: (payload) => {
-      onCompletion?.(payload.summary ?? undefined);
+export const PluginPanel = forwardRef<PluginPanelHandle, PluginPanelProps>(
+  function PluginPanel(
+    {
+      pluginId,
+      pluginUrl,
+      pluginName,
+      conversationId,
+      userId,
+      sessionId,
+      onClose,
+      onCompletion,
     },
-    onError: () => {
-      setHasError(true);
-    },
-  });
+    ref
+  ) {
+    const [height] = useState(600);
+    const [hasError, setHasError] = useState(false);
 
-  // Sandbox attributes: allow-same-origin is required for Next.js hydration
-  // and postMessage origin identification inside the iframe.
-  // Security is maintained because each plugin runs on a separate origin.
-  const sandboxAttr = "allow-scripts allow-forms allow-same-origin";
+    const pluginOrigin = new URL(pluginUrl).origin;
 
-  return (
-    <div className="my-2 overflow-hidden rounded-lg border border-border bg-card">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">{pluginName}</span>
-          {!isReady && !hasError && (
-            <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-          )}
-          {isReady && (
-            <span className="h-2 w-2 rounded-full bg-green-500" />
+    const { iframeRef, isReady, requestState } = usePluginBridge({
+      pluginId,
+      pluginOrigin,
+      conversationId,
+      userId,
+      sessionId,
+      onCompletion: (payload) => {
+        onCompletion?.(payload.summary ?? undefined);
+      },
+      onError: () => {
+        setHasError(true);
+      },
+    });
+
+    useImperativeHandle(ref, () => ({
+      requestState,
+      pluginId,
+    }), [requestState, pluginId]);
+
+    const sandboxAttr = "allow-scripts allow-forms allow-same-origin";
+
+    return (
+      <div className="my-2 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex items-center justify-between border-b border-border px-3 py-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">{pluginName}</span>
+            {!isReady && !hasError && (
+              <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+            )}
+            {isReady && (
+              <span className="h-2 w-2 rounded-full bg-green-500" />
+            )}
+          </div>
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={onClose}
+            >
+              <X className="h-3 w-3" />
+            </Button>
           )}
         </div>
-        {onClose && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={onClose}
-          >
-            <X className="h-3 w-3" />
-          </Button>
+
+        {hasError && (
+          <div className="flex h-32 items-center justify-center text-sm text-destructive">
+            Failed to load {pluginName}. Please try again.
+          </div>
+        )}
+
+        {!hasError && (
+          <iframe
+            ref={iframeRef}
+            src={pluginUrl}
+            sandbox={sandboxAttr}
+            style={{ width: "100%", height: `${height}px`, border: "none" }}
+            title={`${pluginName} plugin`}
+            onError={() => setHasError(true)}
+          />
         )}
       </div>
-
-      {/* Error state */}
-      {hasError && (
-        <div className="flex h-32 items-center justify-center text-sm text-destructive">
-          Failed to load {pluginName}. Please try again.
-        </div>
-      )}
-
-      {/* iframe */}
-      {!hasError && (
-        <iframe
-          ref={iframeRef}
-          src={pluginUrl}
-          sandbox={sandboxAttr}
-          style={{ width: "100%", height: `${height}px`, border: "none" }}
-          title={`${pluginName} plugin`}
-          onError={() => setHasError(true)}
-        />
-      )}
-    </div>
-  );
-}
+    );
+  }
+);

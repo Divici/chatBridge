@@ -25,6 +25,8 @@ interface BridgeManagerOptions {
   onReady?: () => void;
 }
 
+let stateRequestId = 0;
+
 export class BridgeManager {
   private iframe: HTMLIFrameElement;
   private pluginId: string;
@@ -35,6 +37,8 @@ export class BridgeManager {
   private options: BridgeManagerOptions;
   private ready = false;
   private destroyed = false;
+  private stateResolvers = new Map<string, (payload: BridgeStateUpdate["payload"]) => void>();
+  private lastState: BridgeStateUpdate["payload"] | null = null;
 
   constructor(options: BridgeManagerOptions) {
     this.iframe = options.iframe;
@@ -51,11 +55,8 @@ export class BridgeManager {
   private handleMessage(event: MessageEvent) {
     if (this.destroyed) return;
 
-    // Validate origin — sandboxed iframes without allow-same-origin
-    // report origin as "null" (the string), so accept that too
     if (event.origin !== this.pluginOrigin && event.origin !== "null") return;
 
-    // Validate and parse message
     const result = parsePluginMessage(event.data);
     if (!result.success) return;
 
@@ -67,7 +68,13 @@ export class BridgeManager {
         this.options.onReady?.();
         break;
       case PluginToShellMessageType.BRIDGE_STATE_UPDATE:
+        this.lastState = message.payload;
         this.options.onStateUpdate?.(message.payload);
+        // Resolve any pending state requests
+        for (const [, resolve] of this.stateResolvers) {
+          resolve(message.payload);
+        }
+        this.stateResolvers.clear();
         break;
       case PluginToShellMessageType.BRIDGE_COMPLETION:
         this.options.onCompletion?.(message.payload);
@@ -80,8 +87,38 @@ export class BridgeManager {
         break;
     }
 
-    // Notify all generic handlers
     this.handlers.forEach((h) => h(message));
+  }
+
+  /**
+   * Request the plugin's current state. Returns a promise that resolves
+   * when the plugin responds with BRIDGE_STATE_UPDATE.
+   */
+  requestState(timeoutMs = 3000): Promise<BridgeStateUpdate["payload"] | null> {
+    if (!this.ready) return Promise.resolve(this.lastState);
+
+    const id = `state-${++stateRequestId}`;
+
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.stateResolvers.delete(id);
+        resolve(this.lastState); // Fall back to last known state
+      }, timeoutMs);
+
+      this.stateResolvers.set(id, (payload) => {
+        clearTimeout(timer);
+        resolve(payload);
+      });
+
+      this.send({
+        type: ShellToPluginMessageType.BRIDGE_GET_STATE,
+        payload: { requestId: id },
+      });
+    });
+  }
+
+  getLastState(): BridgeStateUpdate["payload"] | null {
+    return this.lastState;
   }
 
   sendInit(initialState?: Record<string, unknown>) {
@@ -108,8 +145,6 @@ export class BridgeManager {
 
   private send(message: ShellToPluginMessage) {
     if (!this.iframe.contentWindow) return;
-    // Sandboxed iframes without allow-same-origin have a "null" origin,
-    // so we must use "*" as the target origin for postMessage
     this.iframe.contentWindow.postMessage(message, "*");
   }
 
@@ -126,9 +161,9 @@ export class BridgeManager {
 
   destroy() {
     this.destroyed = true;
-    // Send destroy message to plugin
     this.send({ type: ShellToPluginMessageType.BRIDGE_DESTROY });
     window.removeEventListener("message", this.handleMessage);
     this.handlers = [];
+    this.stateResolvers.clear();
   }
 }

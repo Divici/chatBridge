@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "ai/react";
 import { MessageList } from "./message-list";
 import { ChatInput } from "./chat-input";
-import { PluginPanel } from "./plugin-panel";
+import { PluginPanel, type PluginPanelHandle } from "./plugin-panel";
 import { getPluginForTool } from "@/lib/plugins/client-registry";
 import type { Message } from "@/types/database";
 
@@ -13,6 +13,12 @@ interface ActivePlugin {
   pluginUrl: string;
   pluginName: string;
   sessionId: string;
+}
+
+interface PluginState {
+  pluginId: string;
+  state: Record<string, unknown>;
+  summary?: string;
 }
 
 interface ChatContainerProps {
@@ -29,9 +35,8 @@ export function ChatContainer({
   const [activePlugins, setActivePlugins] = useState<ActivePlugin[]>([]);
   const mountedPluginIds = useRef(new Set<string>());
   const [closedPlugins, setClosedPlugins] = useState<Set<string>>(new Set());
+  const pluginRefs = useRef<Map<string, PluginPanelHandle>>(new Map());
 
-  // Memoize initial messages so useChat only initializes once per conversation
-  // and doesn't reset when the server component re-renders
   const stableInitialMessages = useMemo(
     () =>
       initialMessages.map((m) => ({
@@ -39,7 +44,6 @@ export function ChatContainer({
         role: m.role as "user" | "assistant" | "system",
         content: m.content,
       })),
-    // Only recompute when conversation changes, not on every re-render
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [conversationId]
   );
@@ -50,6 +54,45 @@ export function ChatContainer({
       body: { conversationId },
       initialMessages: stableInitialMessages,
     });
+
+  // Collect live state from all active plugin iframes
+  const collectPluginStates = useCallback(async (): Promise<PluginState[]> => {
+    const states: PluginState[] = [];
+    const promises = Array.from(pluginRefs.current.entries()).map(
+      async ([pluginId, handle]) => {
+        const result = await handle.requestState();
+        if (result) {
+          states.push({
+            pluginId,
+            state: result.state,
+            summary: result.summary,
+          });
+        }
+      }
+    );
+    await Promise.all(promises);
+    return states;
+  }, []);
+
+  // Custom submit that fetches plugin states first, then sends the message
+  const handleChatSubmit = useCallback(
+    async (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      if (!input.trim() || isLoading) return;
+
+      // Request fresh state from all active plugins
+      const pluginStates = await collectPluginStates();
+
+      // Submit with plugin states attached in the body
+      handleSubmit(e, {
+        body: {
+          conversationId,
+          pluginStates,
+        },
+      });
+    },
+    [input, isLoading, collectPluginStates, handleSubmit, conversationId]
+  );
 
   // Scan streaming messages for plugin tool calls and mount panels
   useEffect(() => {
@@ -64,7 +107,6 @@ export function ChatContainer({
 
         mountedPluginIds.current.add(plugin.id);
 
-        // Create a real app session in the DB, then mount the plugin
         fetch("/api/sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -90,7 +132,6 @@ export function ChatContainer({
           })
           .catch((err) => {
             console.error("Failed to create app session:", err);
-            // Don't remove from mountedPluginIds — prevents infinite retry loop
           });
       }
     }
@@ -98,9 +139,21 @@ export function ChatContainer({
 
   const handlePluginClose = useCallback((pluginId: string) => {
     mountedPluginIds.current.delete(pluginId);
+    pluginRefs.current.delete(pluginId);
     setClosedPlugins((prev) => new Set(prev).add(pluginId));
     setActivePlugins((prev) => prev.filter((p) => p.pluginId !== pluginId));
   }, []);
+
+  const setPluginRef = useCallback(
+    (pluginId: string) => (handle: PluginPanelHandle | null) => {
+      if (handle) {
+        pluginRefs.current.set(pluginId, handle);
+      } else {
+        pluginRefs.current.delete(pluginId);
+      }
+    },
+    []
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -108,10 +161,10 @@ export function ChatContainer({
         <MessageList messages={messages} isLoading={isLoading} />
       </div>
 
-      {/* Active plugin panels */}
       {activePlugins.map((plugin) => (
         <PluginPanel
           key={plugin.pluginId}
+          ref={setPluginRef(plugin.pluginId)}
           pluginId={plugin.pluginId}
           pluginUrl={plugin.pluginUrl}
           pluginName={plugin.pluginName}
@@ -125,7 +178,7 @@ export function ChatContainer({
       <ChatInput
         input={input}
         onInputChange={handleInputChange}
-        onSubmit={handleSubmit}
+        onSubmit={handleChatSubmit}
         isLoading={isLoading}
       />
       {error && (

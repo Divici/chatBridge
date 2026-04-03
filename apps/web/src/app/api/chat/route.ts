@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const { messages, conversationId } = await request.json();
+  const { messages, conversationId, pluginStates } = await request.json();
 
   if (!conversationId) {
     return new Response("conversationId is required", { status: 400 });
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
       messages,
       conversationId,
       userId: user.id,
+      pluginStates,
     });
 
     return result.toDataStreamResponse();

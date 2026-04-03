@@ -21,6 +21,12 @@ export default function ChessPage() {
   const [lastMove, setLastMove] = useState<{ from: Position; to: Position } | null>(null);
   const [isInIframe, setIsInIframe] = useState(false);
   const bridgeRef = useRef<BridgeClient | null>(null);
+  const gameStateRef = useRef<GameState>(gameState);
+
+  // Keep ref in sync with state so the bridge state provider always has the latest
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
 
   // Detect iframe and init bridge
   useEffect(() => {
@@ -30,16 +36,23 @@ export default function ChessPage() {
     if (inIframe) {
       const client = new BridgeClient({
         pluginId: 'chess',
-        onInit: (payload) => {
-          // Optionally restore state from initialState
-          if (payload.initialState?.fen) {
-            // Could restore from FEN if needed
-          }
-        },
+        onInit: () => {},
         onDestroy: () => {
           bridgeRef.current = null;
         },
       });
+
+      // Register state provider — called when shell sends BRIDGE_GET_STATE
+      client.onGetState(() => {
+        const s = gameStateRef.current;
+        const fen = toFEN(s);
+        const summary = buildSummary(s);
+        return {
+          state: { fen, turn: s.turn, status: s.status, moveCount: s.moveHistory.length },
+          summary,
+        };
+      });
+
       bridgeRef.current = client;
 
       return () => {
