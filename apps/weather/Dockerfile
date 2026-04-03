@@ -29,7 +29,7 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=builder /app/apps/weather/.next/standalone ./
 COPY --from=builder /app/apps/weather/.next/static ./apps/weather/.next/static
-COPY --from=builder /app/apps/weather/public ./apps/weather/public 2>/dev/null || true
+COPY --from=builder /app/apps/weather/public ./apps/weather/public
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000

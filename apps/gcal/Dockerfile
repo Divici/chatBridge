@@ -29,7 +29,7 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=builder /app/apps/gcal/.next/standalone ./
 COPY --from=builder /app/apps/gcal/.next/static ./apps/gcal/.next/static
-COPY --from=builder /app/apps/gcal/public ./apps/gcal/public 2>/dev/null || true
+COPY --from=builder /app/apps/gcal/public ./apps/gcal/public
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
