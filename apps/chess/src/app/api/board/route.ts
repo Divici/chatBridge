@@ -26,7 +26,6 @@ export async function POST(request: NextRequest) {
     }
 
     return jsonResponse({
-      gameId,
       fen: toFEN(state),
       turn: state.turn === 'w' ? 'white' : 'black',
       status: state.status,

@@ -34,7 +34,6 @@ export async function POST(request: NextRequest) {
       fen: toFEN(result.state),
       turn: result.state.turn === 'w' ? 'white' : 'black',
       status: result.state.status,
-      moveHistory: result.state.moveHistory,
       lastMove: result.state.moveHistory[result.state.moveHistory.length - 1] ?? null,
       winner: result.state.winner ? (result.state.winner === 'w' ? 'white' : 'black') : null,
     });
