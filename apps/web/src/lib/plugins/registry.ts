@@ -1,10 +1,18 @@
 import type { PluginManifest } from "@chatbridge/bridge-types";
 
-export interface PluginConfig extends PluginManifest {
+export interface ToolDef {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+  route: string; // API route path on the plugin (e.g., "/api/start")
+}
+
+export interface PluginConfig extends Omit<PluginManifest, "tools"> {
+  tools: ToolDef[];
   authRequired: boolean;
   authProvider?: string;
   authScopes?: string[];
-  sideEffectTools: string[]; // tool names that require user approval
+  sideEffectTools: string[];
 }
 
 // Plugin URL is determined at runtime from environment
@@ -26,6 +34,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
         name: "chess_start_game",
         description:
           "Start a new chess game. Returns the initial board state.",
+        route: "/api/start",
         parameters: {
           type: "object",
           properties: {
@@ -42,6 +51,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
         name: "chess_make_move",
         description:
           "Make a chess move on the board. Use standard algebraic notation (e.g., 'e4', 'Nf3', 'O-O').",
+        route: "/api/move",
         parameters: {
           type: "object",
           properties: {
@@ -57,12 +67,14 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
         name: "chess_get_board_state",
         description:
           "Get the current state of the chess board including position, legal moves, and game status.",
+        route: "/api/board",
         parameters: { type: "object", properties: {} },
       },
       {
         name: "chess_analyze_position",
         description:
           "Analyze the current chess position and suggest the best move.",
+        route: "/api/analyze",
         parameters: { type: "object", properties: {} },
       },
     ],
@@ -86,6 +98,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
       {
         name: "weather_get_current",
         description: "Get the current weather for a location.",
+        route: "/api/weather",
         parameters: {
           type: "object",
           properties: {
@@ -101,6 +114,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
       {
         name: "weather_get_forecast",
         description: "Get a 5-day weather forecast for a location.",
+        route: "/api/forecast",
         parameters: {
           type: "object",
           properties: {
@@ -129,6 +143,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
       {
         name: "gcal_list_events",
         description: "List upcoming calendar events.",
+        route: "/api/events",
         parameters: {
           type: "object",
           properties: {
@@ -150,6 +165,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
       {
         name: "gcal_create_event",
         description: "Create a new calendar event.",
+        route: "/api/events/create",
         parameters: {
           type: "object",
           properties: {
@@ -180,6 +196,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
       {
         name: "gcal_delete_event",
         description: "Delete a calendar event by ID.",
+        route: "/api/events/delete",
         parameters: {
           type: "object",
           properties: {

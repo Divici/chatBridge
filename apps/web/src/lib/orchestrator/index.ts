@@ -56,7 +56,7 @@ function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
 
             // Call plugin API with the OAuth access token
             const pluginUrl = plugin.url;
-            const endpoint = `${pluginUrl}/api/${t.name.replace(`${plugin.id}_`, "")}`;
+            const endpoint = `${pluginUrl}${t.route}`;
 
             try {
               const response = await fetch(endpoint, {
@@ -85,7 +85,7 @@ function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
 
           // Non-auth plugins: call directly without token
           const pluginUrl = plugin.url;
-          const endpoint = `${pluginUrl}/api/${t.name.replace(`${plugin.id}_`, "")}`;
+          const endpoint = `${pluginUrl}${t.route}`;
 
           try {
             const response = await fetch(endpoint, {
