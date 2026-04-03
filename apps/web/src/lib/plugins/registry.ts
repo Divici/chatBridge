@@ -73,9 +73,17 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
       {
         name: "chess_analyze_position",
         description:
-          "Analyze the current chess position and suggest the best move.",
+          "Analyze a chess position and suggest the best move. Pass the FEN string of the position to analyze.",
         route: "/api/analyze",
-        parameters: { type: "object", properties: {} },
+        parameters: {
+          type: "object",
+          properties: {
+            fen: {
+              type: "string",
+              description: "The FEN string of the position to analyze. Use the FEN from the live chess state shown in the system context.",
+            },
+          },
+        },
       },
     ],
     permissions: [],

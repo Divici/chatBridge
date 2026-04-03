@@ -245,8 +245,8 @@ ${hasActivePlugins ? "- Active app states are shown above. Do NOT start an app t
 - chess_start_game opens an interactive board. The user clicks to move pieces.
 - After starting a game, respond with ONE short sentence only.
 ${hasActivePlugins ? "- A live chess state is shown above. That FEN is the CURRENT board. NEVER call chess_start_game or chess_get_board_state when you can see a live state above." : ""}
-- When the user asks for advice, analyze the FEN shown above and recommend a specific move.
-- When the user asks you to play as black, call chess_make_move with algebraic notation.
+- When the user asks for advice or "what should I do?", ALWAYS call chess_analyze_position to get engine-recommended moves. Do NOT try to analyze the FEN yourself — the engine gives better suggestions.
+- When the user asks you to play as black, call chess_analyze_position first, then call chess_make_move with the suggested move.
 
 ## Guidelines
 - Be concise. 1-3 sentences unless the user asks for detail.

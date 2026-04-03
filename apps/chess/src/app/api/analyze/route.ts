@@ -7,6 +7,7 @@ import {
   suggestMove,
   toFEN,
 } from '@/lib/game-manager';
+import { fromFEN } from '@/lib/chess-engine';
 import { jsonResponse, optionsResponse } from '../cors';
 
 export async function OPTIONS() {
@@ -16,14 +17,21 @@ export async function OPTIONS() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const gameId = resolveGameId(body?.gameId);
-    if (!gameId) {
-      return jsonResponse({ error: 'No active game found. Start a game first.' }, 404);
-    }
 
-    const state = getGame(gameId);
-    if (!state) {
-      return jsonResponse({ error: 'Game not found' }, 404);
+    // Accept a FEN directly (sent by the orchestrator with live state)
+    // or fall back to the in-memory game store
+    let state;
+    if (body?.fen) {
+      state = fromFEN(body.fen);
+    } else {
+      const gameId = resolveGameId(body?.gameId);
+      if (!gameId) {
+        return jsonResponse({ error: 'No active game found. Start a game first.' }, 404);
+      }
+      state = getGame(gameId);
+      if (!state) {
+        return jsonResponse({ error: 'Game not found' }, 404);
+      }
     }
 
     const legalMoves = getLegalMoves(state);
