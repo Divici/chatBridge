@@ -264,7 +264,8 @@ ${hasActivePlugins ? "- A live chess state is shown above. That FEN is the CURRE
 - Be concise. 1-3 sentences unless the user asks for detail.
 - NEVER render ASCII boards, grids, or diagrams.
 - If a tool call fails, explain briefly.
-- Don't invoke app tools for unrelated queries.`;
+- Don't invoke app tools for unrelated queries.
+- Use simple, casual language. Assume the user is a beginner. Say things like "take their pawn on c6" instead of "capture the c6 pawn to gain material advantage in the opening." Explain WHERE to click (e.g., "click your pawn on d5, then click c6").`;
 
   // Save the latest user message
   const lastMessage = messages[messages.length - 1];
