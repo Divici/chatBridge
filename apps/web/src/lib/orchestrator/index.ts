@@ -218,7 +218,7 @@ ${pluginContext}
 
   // Stream with tools
   const result = streamText({
-    model: openrouter("anthropic/claude-sonnet-4-20250514"),
+    model: openrouter("anthropic/claude-sonnet-4"),
     system: systemPrompt,
     messages: messages as Array<{
       role: "user" | "assistant" | "system";
