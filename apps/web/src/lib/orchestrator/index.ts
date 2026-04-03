@@ -131,35 +131,42 @@ function buildPluginContext(
 ): string {
   const parts: string[] = [];
 
-  if (activeSessions.length > 0) {
-    parts.push("## Active App Sessions");
-    for (const session of activeSessions) {
-      const plugin = getPlugin(session.plugin_id);
-      if (plugin) {
-        parts.push(`- **${plugin.name}** is currently active.`);
-        if (session.context_summary) {
-          parts.push(`  Last known state: ${session.context_summary}`);
-        }
-        // Include app_state details for richer context
-        if (session.app_state && Object.keys(session.app_state).length > 0) {
-          const stateStr = JSON.stringify(session.app_state);
-          if (stateStr.length < 500) {
-            parts.push(`  App state: ${stateStr}`);
-          }
+  for (const session of activeSessions) {
+    const plugin = getPlugin(session.plugin_id);
+    if (!plugin) continue;
+
+    if (session.plugin_id === "chess" && session.app_state) {
+      const fen = session.app_state.fen as string | undefined;
+      const turn = session.app_state.turn as string | undefined;
+      const status = session.app_state.status as string | undefined;
+      parts.push(`## CURRENT CHESS GAME STATE (LIVE — THIS IS THE REAL BOARD)`);
+      parts.push(`FEN: ${fen ?? "unknown"}`);
+      parts.push(`Turn: ${turn === "w" ? "White" : "Black"}`);
+      parts.push(`Status: ${status ?? "active"}`);
+      if (session.context_summary) {
+        parts.push(`Last move: ${session.context_summary}`);
+      }
+      parts.push(`IMPORTANT: The position above is the ACTUAL current board. Base ALL chess advice on this FEN. Do NOT assume it is the starting position.`);
+    } else {
+      parts.push(`## Active: ${plugin.name}`);
+      if (session.context_summary) {
+        parts.push(`State: ${session.context_summary}`);
+      }
+      if (session.app_state && Object.keys(session.app_state).length > 0) {
+        const stateStr = JSON.stringify(session.app_state);
+        if (stateStr.length < 500) {
+          parts.push(`Data: ${stateStr}`);
         }
       }
     }
   }
 
-  if (completedSessions.length > 0) {
-    parts.push("## Completed App Sessions");
-    for (const session of completedSessions) {
-      const plugin = getPlugin(session.plugin_id);
-      if (plugin) {
-        parts.push(`- **${plugin.name}** completed.`);
-        if (session.context_summary) {
-          parts.push(`  Result: ${session.context_summary}`);
-        }
+  for (const session of completedSessions) {
+    const plugin = getPlugin(session.plugin_id);
+    if (plugin) {
+      parts.push(`## Completed: ${plugin.name}`);
+      if (session.context_summary) {
+        parts.push(`Result: ${session.context_summary}`);
       }
     }
   }
