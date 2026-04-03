@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "ai/react";
 import { MessageList } from "./message-list";
 import { ChatInput } from "./chat-input";
 import { PluginPanel } from "./plugin-panel";
-import { getPluginForTool, CLIENT_PLUGINS } from "@/lib/plugins/client-registry";
+import { getPluginForTool } from "@/lib/plugins/client-registry";
 import type { Message } from "@/types/database";
 
 interface ActivePlugin {
@@ -21,33 +21,6 @@ interface ChatContainerProps {
   initialMessages: Message[];
 }
 
-// Check initial messages for plugin tool references to restore panels on mount
-function detectPluginsFromHistory(messages: Message[]): ActivePlugin[] {
-  const plugins: ActivePlugin[] = [];
-  const seen = new Set<string>();
-
-  for (const msg of messages) {
-    if (msg.role !== "assistant") continue;
-    // Check if the message content references a plugin tool result
-    // Also check metadata for tool call info
-    const metadata = msg.metadata as Record<string, unknown> | null;
-    if (metadata?.toolName) {
-      const plugin = getPluginForTool(metadata.toolName as string);
-      if (plugin && !seen.has(plugin.id)) {
-        seen.add(plugin.id);
-        plugins.push({
-          pluginId: plugin.id,
-          pluginUrl: plugin.url,
-          pluginName: plugin.name,
-          sessionId: `${msg.conversation_id}:${plugin.id}`,
-        });
-      }
-    }
-  }
-
-  return plugins;
-}
-
 export function ChatContainer({
   conversationId,
   userId,
@@ -57,15 +30,25 @@ export function ChatContainer({
   const mountedPluginIds = useRef(new Set<string>());
   const [closedPlugins, setClosedPlugins] = useState<Set<string>>(new Set());
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, error } =
-    useChat({
-      api: "/api/chat",
-      body: { conversationId },
-      initialMessages: initialMessages.map((m) => ({
+  // Memoize initial messages so useChat only initializes once per conversation
+  // and doesn't reset when the server component re-renders
+  const stableInitialMessages = useMemo(
+    () =>
+      initialMessages.map((m) => ({
         id: m.id,
         role: m.role as "user" | "assistant" | "system",
         content: m.content,
       })),
+    // Only recompute when conversation changes, not on every re-render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [conversationId]
+  );
+
+  const { messages, input, handleInputChange, handleSubmit, isLoading, error } =
+    useChat({
+      api: "/api/chat",
+      body: { conversationId },
+      initialMessages: stableInitialMessages,
     });
 
   // Scan streaming messages for plugin tool calls and mount panels
