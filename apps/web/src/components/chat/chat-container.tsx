@@ -63,19 +63,35 @@ export function ChatContainer({
         if (closedPlugins.has(plugin.id)) continue;
 
         mountedPluginIds.current.add(plugin.id);
-        setActivePlugins((prev) => {
-          // Prevent duplicates
-          if (prev.some((p) => p.pluginId === plugin.id)) return prev;
-          return [
-            ...prev,
-            {
-              pluginId: plugin.id,
-              pluginUrl: plugin.url,
-              pluginName: plugin.name,
-              sessionId: `${conversationId}:${plugin.id}`,
-            },
-          ];
-        });
+
+        // Create a real app session in the DB, then mount the plugin
+        fetch("/api/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            conversationId,
+            pluginId: plugin.id,
+          }),
+        })
+          .then((res) => res.json())
+          .then((session) => {
+            setActivePlugins((prev) => {
+              if (prev.some((p) => p.pluginId === plugin.id)) return prev;
+              return [
+                ...prev,
+                {
+                  pluginId: plugin.id,
+                  pluginUrl: plugin.url,
+                  pluginName: plugin.name,
+                  sessionId: session.id,
+                },
+              ];
+            });
+          })
+          .catch((err) => {
+            console.error("Failed to create app session:", err);
+            mountedPluginIds.current.delete(plugin.id);
+          });
       }
     }
   }, [messages, conversationId, closedPlugins]);
