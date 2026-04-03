@@ -46,8 +46,10 @@ export function PluginPanel({
     },
   });
 
-  // Build sandbox attributes
-  const sandboxAttr = "allow-scripts allow-forms";
+  // Sandbox attributes: allow-same-origin is required for Next.js hydration
+  // and postMessage origin identification inside the iframe.
+  // Security is maintained because each plugin runs on a separate origin.
+  const sandboxAttr = "allow-scripts allow-forms allow-same-origin";
 
   return (
     <div className="my-2 overflow-hidden rounded-lg border border-border bg-card">
