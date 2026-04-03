@@ -4,7 +4,7 @@ export {
   PluginToShellMessageType,
   SSEEventType,
   BRIDGE_TIMEOUT_MS,
-} from "./constants.js";
+} from "./constants";
 
 // Shell-to-plugin messages
 export {
@@ -12,13 +12,13 @@ export {
   BridgeToolResultSchema,
   BridgeDestroySchema,
   ShellToPluginMessageSchema,
-} from "./shell-to-plugin.js";
+} from "./shell-to-plugin";
 export type {
   BridgeInit,
   BridgeToolResult,
   BridgeDestroy,
   ShellToPluginMessage,
-} from "./shell-to-plugin.js";
+} from "./shell-to-plugin";
 
 // Plugin-to-shell messages
 export {
@@ -29,7 +29,7 @@ export {
   BridgeErrorSchema,
   BridgeResizeSchema,
   PluginToShellMessageSchema,
-} from "./plugin-to-shell.js";
+} from "./plugin-to-shell";
 export type {
   BridgeReady,
   BridgeStateUpdate,
@@ -38,7 +38,7 @@ export type {
   BridgeError,
   BridgeResize,
   PluginToShellMessage,
-} from "./plugin-to-shell.js";
+} from "./plugin-to-shell";
 
 // SSE events
 export {
@@ -52,7 +52,7 @@ export {
   ErrorEventSchema,
   DoneEventSchema,
   SSEEventSchema,
-} from "./sse-events.js";
+} from "./sse-events";
 export type {
   SSEEvent,
   TokenEvent,
@@ -64,15 +64,15 @@ export type {
   AuthRequiredEvent,
   ErrorEvent,
   DoneEvent,
-} from "./sse-events.js";
+} from "./sse-events";
 
 // Manifest
-export { PluginManifestSchema } from "./manifest.js";
-export type { PluginManifest } from "./manifest.js";
+export { PluginManifestSchema } from "./manifest";
+export type { PluginManifest } from "./manifest";
 
 // Validators
-export { parseShellMessage, parsePluginMessage, parseSSEEvent } from "./validators.js";
-export type { ParseResult } from "./validators.js";
+export { parseShellMessage, parsePluginMessage, parseSSEEvent } from "./validators";
+export type { ParseResult } from "./validators";
 
 // Bridge client (for plugin apps)
-export { BridgeClient } from "./bridge-client.js";
+export { BridgeClient } from "./bridge-client";

@@ -1,6 +1,6 @@
-import { ShellToPluginMessageSchema, type ShellToPluginMessage } from "./shell-to-plugin.js";
-import { PluginToShellMessageSchema, type PluginToShellMessage } from "./plugin-to-shell.js";
-import { SSEEventSchema, type SSEEvent } from "./sse-events.js";
+import { ShellToPluginMessageSchema, type ShellToPluginMessage } from "./shell-to-plugin";
+import { PluginToShellMessageSchema, type PluginToShellMessage } from "./plugin-to-shell";
+import { SSEEventSchema, type SSEEvent } from "./sse-events";
 
 export type ParseResult<T> =
   | { success: true; data: T }

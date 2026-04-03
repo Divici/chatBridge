@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PluginToShellMessageType } from "./constants.js";
+import { PluginToShellMessageType } from "./constants";
 
 /**
  * BRIDGE_READY — Plugin signals it has loaded and is ready.

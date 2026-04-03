@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SSEEventType } from "./constants.js";
+import { SSEEventType } from "./constants";
 
 export const TokenEventSchema = z.object({
   type: z.literal(SSEEventType.TOKEN),

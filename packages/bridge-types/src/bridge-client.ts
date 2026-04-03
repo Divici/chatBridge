@@ -1,6 +1,6 @@
-import { ShellToPluginMessageType, PluginToShellMessageType } from "./constants.js";
-import type { BridgeInit } from "./shell-to-plugin.js";
-import { ShellToPluginMessageSchema } from "./shell-to-plugin.js";
+import { ShellToPluginMessageType, PluginToShellMessageType } from "./constants";
+import type { BridgeInit } from "./shell-to-plugin";
+import { ShellToPluginMessageSchema } from "./shell-to-plugin";
 
 interface BridgeClientOptions {
   pluginId: string;

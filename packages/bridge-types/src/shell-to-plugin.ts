@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ShellToPluginMessageType } from "./constants.js";
+import { ShellToPluginMessageType } from "./constants";
 
 /**
  * BRIDGE_INIT — Shell tells the plugin to initialize with context.
