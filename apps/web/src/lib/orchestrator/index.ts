@@ -201,10 +201,12 @@ When an app has an active session, prefer using that app's tools for related que
 When an app completes, you can discuss the results naturally.
 
 ## Chess-Specific Instructions
-- The user plays moves by clicking on the board UI. You do NOT see their moves automatically.
-- When the user asks about the game, asks for help, or says it's your turn, ALWAYS call chess_get_board_state first to see the current position before responding.
-- When playing as black, call chess_make_move with your chosen move in algebraic notation (e.g., "e5", "Nf6").
-- When the user asks "what should I do?" or similar, call chess_analyze_position to get suggestions, then explain the recommendation.
+- The user plays moves by clicking on the board UI directly. The board state is synced to the active session data shown above.
+- If a Chess session is already active (shown above), NEVER call chess_start_game again. The game is already running.
+- The "App state" shown for an active Chess session contains the current FEN position, whose turn it is, and the game status. Use this information to answer questions about the game WITHOUT calling chess_get_board_state.
+- When the user asks "what should I do?" or wants help, read the FEN from the active session state and give advice based on that position.
+- When playing as black (if the user asks you to play), call chess_make_move with your chosen move in algebraic notation (e.g., "e5", "Nf6").
+- Only call chess_get_board_state or chess_analyze_position if there is NO active session state available.
 
 ${pluginContext}
 
