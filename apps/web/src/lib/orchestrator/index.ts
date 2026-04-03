@@ -199,7 +199,8 @@ ${pluginContext}
 - Be concise and helpful
 - Format responses in markdown when appropriate
 - If a tool call fails, explain the error to the user naturally
-- Don't invoke app tools for unrelated queries (e.g., don't start chess when asked about math)`;
+- Don't invoke app tools for unrelated queries (e.g., don't start chess when asked about math)
+- NEVER render ASCII art boards, grids, or visual representations of app state in your messages. The app UI handles all visual rendering in its own panel. Just describe what happened in a short sentence.`;
 
   // Save the latest user message
   const lastMessage = messages[messages.length - 1];

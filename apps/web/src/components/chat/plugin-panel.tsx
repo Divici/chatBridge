@@ -26,7 +26,7 @@ export function PluginPanel({
   onClose,
   onCompletion,
 }: PluginPanelProps) {
-  const [height, setHeight] = useState(400);
+  const [height, setHeight] = useState(600);
   const [hasError, setHasError] = useState(false);
 
   // Derive origin from URL
