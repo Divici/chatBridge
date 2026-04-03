@@ -15,6 +15,21 @@ RUN pnpm install --frozen-lockfile --filter @chatbridge/web --filter @chatbridge
 
 FROM base AS builder
 WORKDIR /app
+
+# NEXT_PUBLIC_ vars must be present at build time for Next.js to inline them
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_CHESS_APP_URL
+ARG NEXT_PUBLIC_WEATHER_APP_URL
+ARG NEXT_PUBLIC_GCAL_APP_URL
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_CHESS_APP_URL=$NEXT_PUBLIC_CHESS_APP_URL
+ENV NEXT_PUBLIC_WEATHER_APP_URL=$NEXT_PUBLIC_WEATHER_APP_URL
+ENV NEXT_PUBLIC_GCAL_APP_URL=$NEXT_PUBLIC_GCAL_APP_URL
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /app/packages/bridge-types/node_modules ./packages/bridge-types/node_modules
