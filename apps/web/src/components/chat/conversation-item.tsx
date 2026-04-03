@@ -45,10 +45,13 @@ export function ConversationItem({ conversation }: ConversationItemProps) {
   }
 
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => router.push(`/chat/${conversation.id}`)}
+      onKeyDown={(e) => { if (e.key === "Enter") router.push(`/chat/${conversation.id}`); }}
       className={cn(
-        "group flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-sidebar-accent",
+        "group flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-sidebar-accent",
         isActive && "bg-sidebar-accent text-sidebar-accent-foreground"
       )}
     >
@@ -67,6 +70,6 @@ export function ConversationItem({ conversation }: ConversationItemProps) {
       >
         <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
       </Button>
-    </button>
+    </div>
   );
 }
