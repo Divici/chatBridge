@@ -102,20 +102,27 @@ export default function ChessPage() {
 
   function handleSquareClick(pos: Position) {
     const piece = gameState.board[pos.row]?.[pos.col];
+    console.log('[chess] click', pos, 'piece:', piece, 'turn:', gameState.turn, 'selected:', selectedSquare);
 
     // If a piece of the current player's color is clicked, select it
     if (piece && piece.color === gameState.turn) {
+      const moves = getLegalMovesForPiece(gameState, pos);
+      console.log('[chess] selected piece, legal targets:', moves);
       setSelectedSquare(pos);
-      setLegalTargets(getLegalMovesForPiece(gameState, pos));
+      setLegalTargets(moves);
       return;
     }
 
     // If a square is already selected and this is a legal target, attempt the move
     if (selectedSquare) {
       const isTarget = legalTargets.some(t => t.row === pos.row && t.col === pos.col);
+      console.log('[chess] attempting move from', selectedSquare, 'to', pos, 'isTarget:', isTarget);
       if (isTarget) {
-        // Auto-queen for promotion (the engine defaults to queen)
-        const result = makeMoveFromPositions(gameState, selectedSquare, pos, 'q');
+        // Only pass promotion piece if a pawn is reaching the last rank
+        const movingPiece = gameState.board[selectedSquare.row]?.[selectedSquare.col];
+        const isPromotion = movingPiece?.type === 'p' && (pos.row === 0 || pos.row === 7);
+        const result = makeMoveFromPositions(gameState, selectedSquare, pos, isPromotion ? 'q' : undefined);
+        console.log('[chess] move result:', result.success, result.error);
         if (result.success) {
           setGameState(result.state);
           setLastMove({ from: selectedSquare, to: pos });
