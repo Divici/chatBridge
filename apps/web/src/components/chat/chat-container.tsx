@@ -90,7 +90,7 @@ export function ChatContainer({
           })
           .catch((err) => {
             console.error("Failed to create app session:", err);
-            mountedPluginIds.current.delete(plugin.id);
+            // Don't remove from mountedPluginIds — prevents infinite retry loop
           });
       }
     }
