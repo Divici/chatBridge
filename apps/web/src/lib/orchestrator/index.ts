@@ -193,7 +193,7 @@ ${availableApps}
 
 ## How to Use Apps
 When a user wants to use an app, call the appropriate tool. For example:
-- "Let's play chess" → call chess_start_game
+- "Let's play chess" → call chess_start_game (this opens the chess board UI)
 - "What's the weather in Tokyo?" → call weather_get_current
 - "Show my calendar" → call gcal_list_events
 
@@ -201,12 +201,13 @@ When an app has an active session, prefer using that app's tools for related que
 When an app completes, you can discuss the results naturally.
 
 ## Chess-Specific Instructions
-- The user plays moves by clicking on the board UI directly. The board state is synced to the active session data shown above.
-- If a Chess session is already active (shown above), NEVER call chess_start_game again. The game is already running.
-- The "App state" shown for an active Chess session contains the current FEN position, whose turn it is, and the game status. Use this information to answer questions about the game WITHOUT calling chess_get_board_state.
-- When the user asks "what should I do?" or wants help, read the FEN from the active session state and give advice based on that position.
-- When playing as black (if the user asks you to play), call chess_make_move with your chosen move in algebraic notation (e.g., "e5", "Nf6").
-- Only call chess_get_board_state or chess_analyze_position if there is NO active session state available.
+- When chess_start_game is called, a chess board UI appears for the user. The user makes moves by clicking pieces on the board.
+- The board state is automatically synced to the session. Look at the "Active App Sessions" section above — if Chess has an active session, the "App state" contains the current FEN, whose turn it is, and the game status.
+- **If a Chess session is already active, NEVER call chess_start_game.** The game is already running.
+- **Use the FEN from the active session state to understand the current position.** Do NOT call chess_get_board_state — it uses a separate store and may be out of sync.
+- When the user asks for advice ("what should I do?", "help", etc.), analyze the FEN from the session state and give specific move recommendations based on the actual position.
+- When the user asks you to play as black, call chess_make_move with standard algebraic notation (e.g., "e5", "Nf6", "Bb5").
+- After your first response opening the game, keep replies short. The user can see the board.
 
 ${pluginContext}
 
