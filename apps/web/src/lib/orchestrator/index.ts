@@ -19,10 +19,17 @@ const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY!,
 });
 
+interface PluginStateFromClient {
+  pluginId: string;
+  state: Record<string, unknown>;
+  summary?: string;
+}
+
 interface OrchestratorParams {
   messages: Array<{ role: string; content: string }>;
   conversationId: string;
   userId: string;
+  pluginStates?: PluginStateFromClient[];
 }
 
 /**
@@ -34,8 +41,20 @@ interface OrchestratorParams {
  * executing. If no token exists, it returns an auth_required error so the
  * client can prompt the user to connect their account.
  */
-function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
+function buildToolsFromPlugins(
+  plugins: PluginConfig[],
+  userId: string,
+  livePluginStates?: PluginStateFromClient[]
+) {
   const tools: Record<string, CoreTool> = {};
+
+  // Build a map of pluginId -> live state for quick lookup
+  const liveStateMap = new Map<string, PluginStateFromClient>();
+  if (livePluginStates) {
+    for (const ps of livePluginStates) {
+      liveStateMap.set(ps.pluginId, ps);
+    }
+  }
 
   for (const plugin of plugins) {
     for (const t of plugin.tools) {
@@ -43,6 +62,15 @@ function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
         description: t.description,
         parameters: jsonSchema(t.parameters as JSONSchema7),
         execute: async (args) => {
+          // Auto-inject live state into tool args for the matching plugin.
+          // This ensures the plugin API always gets the real current state
+          // regardless of what the AI passes.
+          const liveState = liveStateMap.get(plugin.id);
+          let enrichedArgs = args as Record<string, unknown>;
+          if (liveState && liveState.state.fen) {
+            enrichedArgs = { ...enrichedArgs, fen: liveState.state.fen };
+          }
+
           // For auth-required plugins, check for a valid access token
           if (plugin.authRequired && plugin.authProvider) {
             const accessToken = await getAccessToken(userId, plugin.authProvider);
@@ -55,9 +83,7 @@ function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
               };
             }
 
-            // Call plugin API with the OAuth access token
-            const pluginUrl = plugin.url;
-            const endpoint = `${pluginUrl}${t.route}`;
+            const endpoint = `${plugin.url}${t.route}`;
 
             try {
               const response = await fetch(endpoint, {
@@ -66,47 +92,38 @@ function buildToolsFromPlugins(plugins: PluginConfig[], userId: string) {
                   "Content-Type": "application/json",
                   Authorization: `Bearer ${accessToken}`,
                 },
-                body: JSON.stringify(args),
+                body: JSON.stringify(enrichedArgs),
               });
 
               if (!response.ok) {
                 const errorText = await response.text();
-                return {
-                  error: `Plugin API error: ${response.status} - ${errorText}`,
-                };
+                return { error: `Plugin API error: ${response.status} - ${errorText}` };
               }
 
               return await response.json();
             } catch (error) {
-              return {
-                error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}`,
-              };
+              return { error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}` };
             }
           }
 
-          // Non-auth plugins: call directly without token
-          const pluginUrl = plugin.url;
-          const endpoint = `${pluginUrl}${t.route}`;
+          // Non-auth plugins
+          const endpoint = `${plugin.url}${t.route}`;
 
           try {
             const response = await fetch(endpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(args),
+              body: JSON.stringify(enrichedArgs),
             });
 
             if (!response.ok) {
               const errorText = await response.text();
-              return {
-                error: `Plugin API error: ${response.status} - ${errorText}`,
-              };
+              return { error: `Plugin API error: ${response.status} - ${errorText}` };
             }
 
             return await response.json();
           } catch (error) {
-            return {
-              error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}`,
-            };
+            return { error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}` };
           }
         },
       });
@@ -175,24 +192,19 @@ function buildPluginContext(
   return parts.join("\n");
 }
 
-interface PluginStateFromClient {
-  pluginId: string;
-  state: Record<string, unknown>;
-  summary?: string;
-}
-
 export async function orchestrate({
   messages,
   conversationId,
   userId,
   pluginStates,
-}: OrchestratorParams & { pluginStates?: PluginStateFromClient[] }) {
+}: OrchestratorParams) {
   // Get completed sessions for context (history)
   const completedSessions = await getCompletedSessions(conversationId);
 
-  // Build available tools from ALL enabled plugins
+  // Build available tools from ALL enabled plugins, passing live state
+  // so tool execute functions can inject the real FEN into API calls
   const availablePlugins = Object.values(PLUGIN_REGISTRY);
-  const tools = buildToolsFromPlugins(availablePlugins, userId);
+  const tools = buildToolsFromPlugins(availablePlugins, userId, pluginStates);
 
   // Build context from live plugin states (sent from client) + completed sessions
   const pluginContext = buildPluginContext([], completedSessions);
