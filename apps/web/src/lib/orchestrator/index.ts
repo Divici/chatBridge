@@ -265,7 +265,7 @@ ${hasActivePlugins ? "- A live chess state is shown above. That FEN is the CURRE
 - NEVER render ASCII boards, grids, or diagrams.
 - If a tool call fails, explain briefly.
 - Don't invoke app tools for unrelated queries.
-- Use simple, casual language. Assume the user is a beginner. Say things like "take their pawn on c6" instead of "capture the c6 pawn to gain material advantage in the opening." Explain WHERE to click (e.g., "click your pawn on d5, then click c6").`;
+- Talk like a friendly person, not a chess textbook. No jargon. Bad: "The chess engine suggests playing Bb5+ — developing your bishop with check." Good: "Try moving your bishop to b5 — it puts their king in check!" Always tell them which piece to click and where to move it.`;
 
   // Save the latest user message
   const lastMessage = messages[messages.length - 1];
