@@ -9,6 +9,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
 COPY apps/gcal/package.json ./apps/gcal/
 COPY packages/bridge-types/package.json ./packages/bridge-types/
+RUN mkdir -p .erb/scripts && echo "console.log('skipped')" > .erb/scripts/postinstall.cjs
 RUN pnpm install --frozen-lockfile --filter @chatbridge/gcal --filter @chatbridge/bridge-types
 
 FROM base AS builder

@@ -9,6 +9,8 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
 COPY apps/web/package.json ./apps/web/
 COPY packages/bridge-types/package.json ./packages/bridge-types/
+# Create stub for root postinstall (references Electron scripts we don't need)
+RUN mkdir -p .erb/scripts && echo "console.log('skipped')" > .erb/scripts/postinstall.cjs
 RUN pnpm install --frozen-lockfile --filter @chatbridge/web --filter @chatbridge/bridge-types
 
 FROM base AS builder
