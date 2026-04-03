@@ -18,11 +18,19 @@ export async function POST(request: Request) {
     return new Response("conversationId is required", { status: 400 });
   }
 
-  const result = await orchestrate({
-    messages,
-    conversationId,
-    userId: user.id,
-  });
+  try {
+    const result = await orchestrate({
+      messages,
+      conversationId,
+      userId: user.id,
+    });
 
-  return result.toDataStreamResponse();
+    return result.toDataStreamResponse();
+  } catch (error) {
+    console.error("[chat/route] Orchestrator error:", error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : "Internal server error" }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
 }

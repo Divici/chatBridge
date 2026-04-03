@@ -53,14 +53,14 @@ export async function refreshAccessToken(refreshToken: string) {
 // Get valid access token for a user+provider, refreshing if needed
 export async function getAccessToken(userId: string, provider: string): Promise<string | null> {
   const supabase = await createServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("oauth_connections")
     .select()
     .eq("user_id", userId)
     .eq("provider", provider)
-    .single();
+    .maybeSingle();
 
-  if (!data) return null;
+  if (error || !data) return null;
 
   // Check if token is expired (with 5 min buffer)
   if (data.expires_at && new Date(data.expires_at) < new Date(Date.now() + 300000)) {
