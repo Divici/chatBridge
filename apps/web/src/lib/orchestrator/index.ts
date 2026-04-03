@@ -138,7 +138,14 @@ function buildPluginContext(
       if (plugin) {
         parts.push(`- **${plugin.name}** is currently active.`);
         if (session.context_summary) {
-          parts.push(`  Current state: ${session.context_summary}`);
+          parts.push(`  Last known state: ${session.context_summary}`);
+        }
+        // Include app_state details for richer context
+        if (session.app_state && Object.keys(session.app_state).length > 0) {
+          const stateStr = JSON.stringify(session.app_state);
+          if (stateStr.length < 500) {
+            parts.push(`  App state: ${stateStr}`);
+          }
         }
       }
     }
@@ -192,6 +199,12 @@ When a user wants to use an app, call the appropriate tool. For example:
 
 When an app has an active session, prefer using that app's tools for related questions.
 When an app completes, you can discuss the results naturally.
+
+## Chess-Specific Instructions
+- The user plays moves by clicking on the board UI. You do NOT see their moves automatically.
+- When the user asks about the game, asks for help, or says it's your turn, ALWAYS call chess_get_board_state first to see the current position before responding.
+- When playing as black, call chess_make_move with your chosen move in algebraic notation (e.g., "e5", "Nf6").
+- When the user asks "what should I do?" or similar, call chess_analyze_position to get suggestions, then explain the recommendation.
 
 ${pluginContext}
 
