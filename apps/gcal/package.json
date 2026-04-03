@@ -13,20 +13,20 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "next": "15.3.1",
+    "@chatbridge/bridge-types": "workspace:*",
+    "@tailwindcss/postcss": "^4.1.4",
+    "next": "15.5.14",
+    "postcss": "^8.5.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwindcss": "^4.1.4",
-    "@tailwindcss/postcss": "^4.1.4",
-    "postcss": "^8.5.3",
-    "zod": "^3.24.4",
-    "@chatbridge/bridge-types": "workspace:*"
+    "zod": "^3.24.4"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "@types/react": "^19.0.0",
     "@types/node": "^22.0.0",
-    "vitest": "^3.1.1",
-    "jsdom": "^26.0.0"
+    "@types/react": "^19.0.0",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
   }
 }
