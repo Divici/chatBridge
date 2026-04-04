@@ -165,6 +165,25 @@ function buildPluginContext(
         parts.push(`Last move: ${session.context_summary}`);
       }
       parts.push(`IMPORTANT: The position above is the ACTUAL current board. Base ALL chess advice on this FEN. Do NOT assume it is the starting position.`);
+    } else if (session.plugin_id === "flashcard" && session.app_state) {
+      const topic = session.app_state.topic as string | undefined;
+      const currentCard = session.app_state.currentCard as number | undefined;
+      const totalCards = session.app_state.totalCards as number | undefined;
+      const completed = session.app_state.completed as boolean | undefined;
+      const score = session.app_state.score as { correct: number; total: number } | undefined;
+      parts.push(`## CURRENT FLASHCARD SESSION (LIVE FROM APP)`);
+      parts.push(`Topic: ${topic ?? "unknown"}`);
+      parts.push(`Progress: Card ${currentCard ?? "?"} of ${totalCards ?? "?"}`);
+      if (completed && score) {
+        parts.push(`Completed! Score: ${score.correct}/${score.total} (${Math.round((score.correct / score.total) * 100)}%)`);
+      }
+      if (session.app_state.results) {
+        const missed = (session.app_state.results as Array<{ cardIndex: number; correct: boolean }>).filter(r => !r.correct);
+        if (missed.length > 0) {
+          parts.push(`Missed card indices: ${missed.map(m => m.cardIndex).join(", ")}`);
+        }
+      }
+      parts.push(`This is the REAL current state.`);
     } else {
       parts.push(`## Active: ${plugin.name}`);
       if (session.context_summary) {
@@ -227,6 +246,14 @@ export async function orchestrate({
         parts.push(`FEN: ${fen ?? "unknown"}`);
         parts.push(`Turn: ${turn === "w" ? "White" : "Black"}`);
         parts.push(`Status: ${status ?? "active"}`);
+      } else if (ps.pluginId === "flashcard") {
+        parts.push(`Topic: ${ps.state.topic ?? "unknown"}`);
+        parts.push(`Progress: Card ${ps.state.currentCard ?? "?"} of ${ps.state.totalCards ?? "?"}`);
+        if (ps.state.completed) {
+          const score = ps.state.score as { correct: number; total: number } | undefined;
+          if (score) parts.push(`Score: ${score.correct}/${score.total}`);
+        }
+        if (ps.summary) parts.push(`Last update: ${ps.summary}`);
       } else {
         parts.push(`Data: ${JSON.stringify(ps.state)}`);
       }
@@ -251,6 +278,7 @@ ${pluginContext}
 - "Let's play chess" → call chess_start_game (this opens the chess board UI)
 - "What's the weather in Tokyo?" → call weather_get_current
 - "Show my calendar" → call gcal_list_events
+- "Make flashcards about X" → call flashcard_create_deck with topic and 8-12 generated Q&A cards
 ${hasActivePlugins ? "- Active app states are shown above. Do NOT start an app that is already active." : ""}
 
 ## Chess-Specific Instructions

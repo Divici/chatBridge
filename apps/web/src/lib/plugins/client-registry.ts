@@ -22,6 +22,11 @@ export const CLIENT_PLUGINS: Record<string, ClientPluginInfo> = {
     name: "Google Calendar",
     url: process.env.NEXT_PUBLIC_GCAL_APP_URL || "http://localhost:3003",
   },
+  flashcard: {
+    id: "flashcard",
+    name: "Flashcards",
+    url: process.env.NEXT_PUBLIC_FLASHCARD_APP_URL || "http://localhost:3004",
+  },
 };
 
 // Map tool names to plugin IDs
@@ -35,6 +40,8 @@ const TOOL_TO_PLUGIN: Record<string, string> = {
   gcal_list_events: "gcal",
   gcal_create_event: "gcal",
   gcal_delete_event: "gcal",
+  flashcard_create_deck: "flashcard",
+  flashcard_get_progress: "flashcard",
 };
 
 export function getPluginForTool(

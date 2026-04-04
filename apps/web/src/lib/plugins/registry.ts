@@ -224,6 +224,71 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
     authScopes: ["https://www.googleapis.com/auth/calendar"],
     sideEffectTools: ["gcal_create_event", "gcal_delete_event"],
   },
+  flashcard: {
+    id: "flashcard",
+    name: "Flashcards",
+    description:
+      "Create and study flashcard decks on any topic. The AI generates question/answer cards, and you study them with a flip-card interface.",
+    version: "1.0.0",
+    url: getPluginUrl(
+      "NEXT_PUBLIC_FLASHCARD_APP_URL",
+      "http://localhost:3004"
+    ),
+    icon: "🗂️",
+    tools: [
+      {
+        name: "flashcard_create_deck",
+        description:
+          "Create a flashcard deck. Generate 8-12 question/answer pairs on the given topic.",
+        route: "/api/create-deck",
+        parameters: {
+          type: "object",
+          properties: {
+            topic: {
+              type: "string",
+              description: "The topic for the flashcard deck",
+            },
+            cards: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  front: {
+                    type: "string",
+                    description: "Question or prompt",
+                  },
+                  back: { type: "string", description: "Answer" },
+                },
+                required: ["front", "back"],
+              },
+              description:
+                "Array of flashcard front/back pairs. Generate 8-12 cards.",
+            },
+          },
+          required: ["topic", "cards"],
+        },
+      },
+      {
+        name: "flashcard_get_progress",
+        description:
+          "Get study progress for the current flashcard deck.",
+        route: "/api/get-progress",
+        parameters: {
+          type: "object",
+          properties: {
+            deckId: {
+              type: "string",
+              description: "The deck ID",
+            },
+          },
+        },
+      },
+    ],
+    permissions: [],
+    sandbox: { allowScripts: true, allowSameOrigin: false, allowPopups: false },
+    authRequired: false,
+    sideEffectTools: [],
+  },
 };
 
 export function getPlugin(id: string): PluginConfig | undefined {
