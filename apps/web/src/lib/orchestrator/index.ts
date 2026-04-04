@@ -254,6 +254,9 @@ export async function orchestrate({
           if (score) parts.push(`Score: ${score.correct}/${score.total}`);
         }
         if (ps.summary) parts.push(`Last update: ${ps.summary}`);
+      } else if (ps.pluginId === "whiteboard") {
+        if (ps.state.boardId) parts.push(`Board ID: ${ps.state.boardId}`);
+        if (ps.state.userEmail) parts.push(`User: ${ps.state.userEmail}`);
       } else {
         parts.push(`Data: ${JSON.stringify(ps.state)}`);
       }
@@ -279,6 +282,7 @@ ${pluginContext}
 - "What's the weather in Tokyo?" → call weather_get_current
 - "Show my calendar" → call gcal_list_events
 - "Make flashcards about X" → call flashcard_create_deck with topic and 8-12 generated Q&A cards
+- "Open the whiteboard" or "I want to draw" → call whiteboard_open
 ${hasActivePlugins ? "- Active app states are shown above. Do NOT start an app that is already active." : ""}
 
 ## Chess-Specific Instructions

@@ -27,6 +27,11 @@ export const CLIENT_PLUGINS: Record<string, ClientPluginInfo> = {
     name: "Flashcards",
     url: process.env.NEXT_PUBLIC_FLASHCARD_APP_URL || "http://localhost:3004",
   },
+  whiteboard: {
+    id: "whiteboard",
+    name: "Whiteboard",
+    url: process.env.NEXT_PUBLIC_WHITEBOARD_APP_URL || "https://theboardforge.vercel.app",
+  },
 };
 
 // Map tool names to plugin IDs
@@ -42,6 +47,7 @@ const TOOL_TO_PLUGIN: Record<string, string> = {
   gcal_delete_event: "gcal",
   flashcard_create_deck: "flashcard",
   flashcard_get_progress: "flashcard",
+  whiteboard_open: "whiteboard",
 };
 
 export function getPluginForTool(

@@ -289,6 +289,34 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
     authRequired: false,
     sideEffectTools: [],
   },
+  whiteboard: {
+    id: "whiteboard",
+    name: "Whiteboard",
+    description:
+      "Open an interactive whiteboard for drawing, diagrams, sticky notes, and visual collaboration. Supports real-time multi-user editing.",
+    version: "1.0.0",
+    url: getPluginUrl(
+      "NEXT_PUBLIC_WHITEBOARD_APP_URL",
+      "https://theboardforge.vercel.app"
+    ),
+    icon: "🎨",
+    tools: [
+      {
+        name: "whiteboard_open",
+        description:
+          "Open the interactive whiteboard. The user can draw, add sticky notes, shapes, and diagrams.",
+        route: "/",
+        parameters: {
+          type: "object",
+          properties: {},
+        },
+      },
+    ],
+    permissions: [],
+    sandbox: { allowScripts: true, allowSameOrigin: false, allowPopups: false },
+    authRequired: false,
+    sideEffectTools: [],
+  },
 };
 
 export function getPlugin(id: string): PluginConfig | undefined {
