@@ -60,7 +60,7 @@ export const PluginPanel = forwardRef<PluginPanelHandle, PluginPanelProps>(
       pluginId,
     }), [requestState, pluginId]);
 
-    const sandboxAttr = "allow-scripts allow-forms allow-same-origin";
+    const sandboxAttr = "allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
     return (
       <div className="my-2 overflow-hidden rounded-lg border border-border bg-card">
