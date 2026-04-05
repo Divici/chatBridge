@@ -7,11 +7,13 @@ interface ToolbarProps {
   activeTool: ToolMode;
   activeColor: string;
   activeStrokeWidth: number;
+  darkMode: boolean;
   onToolChange: (tool: ToolMode) => void;
   onColorChange: (color: string) => void;
   onStrokeWidthChange: (width: number) => void;
   onUndo: () => void;
   onClear: () => void;
+  onToggleDarkMode: () => void;
   canUndo: boolean;
 }
 
@@ -127,19 +129,38 @@ function TrashIcon() {
   );
 }
 
+function SunIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
+  );
+}
+
 export function Toolbar({
   activeTool,
   activeColor,
   activeStrokeWidth,
+  darkMode,
   onToolChange,
   onColorChange,
   onStrokeWidthChange,
   onUndo,
   onClear,
+  onToggleDarkMode,
   canUndo,
 }: ToolbarProps) {
   return (
-    <div className="flex items-center gap-1 bg-neutral-800 px-3 py-2 border-b border-neutral-700 select-none">
+    <div className={`flex items-center gap-1 px-3 py-2 border-b select-none ${darkMode ? "bg-neutral-800 border-neutral-700" : "bg-white border-neutral-300"}`}>
       {/* Tool buttons */}
       {TOOLS.map((tool) => (
         <button
@@ -148,8 +169,8 @@ export function Toolbar({
           onClick={() => onToolChange(tool.mode)}
           className={`flex items-center justify-center w-9 h-9 rounded-md transition-colors ${
             activeTool === tool.mode
-              ? "bg-neutral-600 text-white"
-              : "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200"
+              ? darkMode ? "bg-neutral-600 text-white" : "bg-neutral-300 text-neutral-900"
+              : darkMode ? "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200" : "text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800"
           }`}
         >
           <ToolIcon d={tool.path} />
@@ -157,7 +178,7 @@ export function Toolbar({
       ))}
 
       {/* Separator */}
-      <div className="w-px h-6 bg-neutral-600 mx-2" />
+      <div className={`w-px h-6 mx-2 ${darkMode ? "bg-neutral-600" : "bg-neutral-300"}`} />
 
       {/* Color swatches */}
       {COLORS.map((color) => (
@@ -166,14 +187,16 @@ export function Toolbar({
           title={color}
           onClick={() => onColorChange(color)}
           className={`w-6 h-6 rounded-full border-2 transition-colors ${
-            activeColor === color ? "border-white" : "border-neutral-600"
+            activeColor === color
+              ? darkMode ? "border-white" : "border-neutral-900"
+              : darkMode ? "border-neutral-600" : "border-neutral-300"
           }`}
           style={{ backgroundColor: color }}
         />
       ))}
 
       {/* Separator */}
-      <div className="w-px h-6 bg-neutral-600 mx-2" />
+      <div className={`w-px h-6 mx-2 ${darkMode ? "bg-neutral-600" : "bg-neutral-300"}`} />
 
       {/* Stroke width buttons */}
       {STROKE_WIDTHS.map((width) => (
@@ -183,8 +206,8 @@ export function Toolbar({
           onClick={() => onStrokeWidthChange(width)}
           className={`flex items-center justify-center w-9 h-9 rounded-md transition-colors ${
             activeStrokeWidth === width
-              ? "bg-neutral-600 text-white"
-              : "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200"
+              ? darkMode ? "bg-neutral-600 text-white" : "bg-neutral-300 text-neutral-900"
+              : darkMode ? "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200" : "text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800"
           }`}
         >
           <div
@@ -195,7 +218,7 @@ export function Toolbar({
       ))}
 
       {/* Separator */}
-      <div className="w-px h-6 bg-neutral-600 mx-2" />
+      <div className={`w-px h-6 mx-2 ${darkMode ? "bg-neutral-600" : "bg-neutral-300"}`} />
 
       {/* Undo */}
       <button
@@ -204,8 +227,8 @@ export function Toolbar({
         disabled={!canUndo}
         className={`flex items-center justify-center w-9 h-9 rounded-md transition-colors ${
           canUndo
-            ? "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200"
-            : "text-neutral-600 cursor-not-allowed"
+            ? darkMode ? "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200" : "text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800"
+            : darkMode ? "text-neutral-600 cursor-not-allowed" : "text-neutral-300 cursor-not-allowed"
         }`}
       >
         <UndoIcon />
@@ -215,9 +238,25 @@ export function Toolbar({
       <button
         title="Clear canvas"
         onClick={onClear}
-        className="flex items-center justify-center w-9 h-9 rounded-md text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200 transition-colors"
+        className={`flex items-center justify-center w-9 h-9 rounded-md transition-colors ${
+          darkMode ? "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200" : "text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800"
+        }`}
       >
         <TrashIcon />
+      </button>
+
+      {/* Separator */}
+      <div className={`w-px h-6 mx-2 ${darkMode ? "bg-neutral-600" : "bg-neutral-300"}`} />
+
+      {/* Dark/Light mode toggle */}
+      <button
+        title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+        onClick={onToggleDarkMode}
+        className={`flex items-center justify-center w-9 h-9 rounded-md transition-colors ${
+          darkMode ? "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200" : "text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800"
+        }`}
+      >
+        {darkMode ? <SunIcon /> : <MoonIcon />}
       </button>
     </div>
   );

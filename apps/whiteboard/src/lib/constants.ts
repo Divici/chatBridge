@@ -21,4 +21,5 @@ export const STROKE_WIDTHS = [2, 4, 8];
 
 export const DEFAULT_STICKY_SIZE = { width: 200, height: 150 };
 
-export const CANVAS_BG = "#171717"; // neutral-900
+export const CANVAS_BG_DARK = "#171717"; // neutral-900
+export const CANVAS_BG_LIGHT = "#f5f5f5"; // neutral-100

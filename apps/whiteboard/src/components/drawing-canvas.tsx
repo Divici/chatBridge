@@ -5,13 +5,14 @@ import { Stage, Layer, Line, Rect, Circle, Text, Group } from "react-konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { nanoid } from "nanoid";
 import type { DrawElement, ToolMode, Point } from "@/lib/types";
-import { CANVAS_BG, DEFAULT_STICKY_SIZE, STICKY_COLORS } from "@/lib/constants";
+import { DEFAULT_STICKY_SIZE, STICKY_COLORS } from "@/lib/constants";
 
 interface DrawingCanvasProps {
   elements: DrawElement[];
   currentTool: ToolMode;
   currentColor: string;
   strokeWidth: number;
+  canvasBg: string;
   onAddElement: (element: DrawElement) => void;
   onUpdateElement: (id: string, updates: Partial<DrawElement>) => void;
   onDeleteElement: (id: string) => void;
@@ -22,6 +23,7 @@ export function DrawingCanvas({
   currentTool,
   currentColor,
   strokeWidth,
+  canvasBg,
   onAddElement,
   onUpdateElement,
   onDeleteElement,
@@ -140,7 +142,7 @@ export function DrawingCanvas({
           points: [pos.x, pos.y],
           x: 0,
           y: 0,
-          color: currentTool === "eraser" ? CANVAS_BG : currentColor,
+          color: currentTool === "eraser" ? canvasBg : currentColor,
           strokeWidth: currentTool === "eraser" ? strokeWidth * 4 : strokeWidth,
         };
         setDraftElement(draft);
@@ -367,7 +369,7 @@ export function DrawingCanvas({
             <Line
               key={el.id}
               points={el.points ?? []}
-              stroke={el.type === "eraser" ? CANVAS_BG : el.color}
+              stroke={el.type === "eraser" ? canvasBg : el.color}
               strokeWidth={el.strokeWidth}
               lineCap="round"
               lineJoin="round"
@@ -501,7 +503,7 @@ export function DrawingCanvas({
         return (
           <Line
             points={draftElement.points ?? []}
-            stroke={draftElement.type === "eraser" ? CANVAS_BG : draftElement.color}
+            stroke={draftElement.type === "eraser" ? canvasBg : draftElement.color}
             strokeWidth={draftElement.strokeWidth}
             lineCap="round"
             lineJoin="round"
@@ -556,7 +558,7 @@ export function DrawingCanvas({
     <div
       ref={containerRef}
       className="flex-1 overflow-hidden"
-      style={{ cursor, backgroundColor: CANVAS_BG }}
+      style={{ cursor, backgroundColor: canvasBg }}
     >
       <Stage
         width={stageSize.width}

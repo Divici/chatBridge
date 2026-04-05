@@ -5,7 +5,7 @@ import { BridgeClient } from "@chatbridge/bridge-types";
 import { DrawingCanvas } from "@/components/drawing-canvas";
 import { Toolbar } from "@/components/toolbar";
 import type { DrawElement, ToolMode } from "@/lib/types";
-import { COLORS, STROKE_WIDTHS } from "@/lib/constants";
+import { COLORS, STROKE_WIDTHS, CANVAS_BG_DARK, CANVAS_BG_LIGHT } from "@/lib/constants";
 
 const MAX_UNDO_SNAPSHOTS = 30;
 
@@ -15,6 +15,7 @@ export default function WhiteboardPage() {
   const [tool, setTool] = useState<ToolMode>("pen");
   const [color, setColor] = useState(COLORS[0]);
   const [strokeWidth, setStrokeWidth] = useState(STROKE_WIDTHS[0]);
+  const [darkMode, setDarkMode] = useState(true);
   const [isInIframe, setIsInIframe] = useState(false);
 
   const bridgeRef = useRef<BridgeClient | null>(null);
@@ -120,9 +121,9 @@ export default function WhiteboardPage() {
   }, [elements, pushUndo, notifyShell]);
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-neutral-900 overflow-hidden">
+    <div className={`flex flex-col h-screen w-screen overflow-hidden ${darkMode ? "bg-neutral-900" : "bg-neutral-100"}`}>
       {!isInIframe && (
-        <div className="text-center bg-neutral-800 px-3 py-1.5 text-xs text-neutral-400 border-b border-neutral-700">
+        <div className={`text-center px-3 py-1.5 text-xs border-b ${darkMode ? "bg-neutral-800 text-neutral-400 border-neutral-700" : "bg-white text-neutral-500 border-neutral-300"}`}>
           Standalone mode &mdash; normally this runs inside ChatBridge
         </div>
       )}
@@ -131,11 +132,13 @@ export default function WhiteboardPage() {
         activeTool={tool}
         activeColor={color}
         activeStrokeWidth={strokeWidth}
+        darkMode={darkMode}
         onToolChange={setTool}
         onColorChange={setColor}
         onStrokeWidthChange={setStrokeWidth}
         onUndo={handleUndo}
         onClear={handleClear}
+        onToggleDarkMode={() => setDarkMode((prev) => !prev)}
         canUndo={undoStack.length > 0}
       />
 
@@ -144,6 +147,7 @@ export default function WhiteboardPage() {
         currentTool={tool}
         currentColor={color}
         strokeWidth={strokeWidth}
+        canvasBg={darkMode ? CANVAS_BG_DARK : CANVAS_BG_LIGHT}
         onAddElement={handleAddElement}
         onUpdateElement={handleUpdateElement}
         onDeleteElement={handleDeleteElement}
