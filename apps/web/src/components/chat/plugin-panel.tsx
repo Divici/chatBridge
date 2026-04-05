@@ -36,7 +36,7 @@ export const PluginPanel = forwardRef<PluginPanelHandle, PluginPanelProps>(
     },
     ref
   ) {
-    const [height] = useState(600);
+    // height is no longer used — iframe fills the container via flex
     const [hasError, setHasError] = useState(false);
 
     const pluginOrigin = new URL(pluginUrl).origin;
@@ -63,7 +63,7 @@ export const PluginPanel = forwardRef<PluginPanelHandle, PluginPanelProps>(
     const sandboxAttr = "allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
     return (
-      <div className="my-2 overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex flex-col flex-1 overflow-hidden border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium">{pluginName}</span>
@@ -97,7 +97,8 @@ export const PluginPanel = forwardRef<PluginPanelHandle, PluginPanelProps>(
             ref={iframeRef}
             src={pluginUrl}
             sandbox={sandboxAttr}
-            style={{ width: "100%", height: `${height}px`, border: "none" }}
+            className="flex-1"
+            style={{ width: "100%", border: "none" }}
             title={`${pluginName} plugin`}
             onError={() => setHasError(true)}
           />

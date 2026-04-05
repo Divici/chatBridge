@@ -155,35 +155,44 @@ export function ChatContainer({
     []
   );
 
+  const hasActivePlugins = activePlugins.length > 0;
+
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <MessageList messages={messages} isLoading={isLoading} />
+    <div className="flex h-full">
+      {/* Left column: chat */}
+      <div className={`flex flex-col ${hasActivePlugins ? "w-1/2 border-r border-border" : "w-full"}`}>
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <MessageList messages={messages} isLoading={isLoading} />
+        </div>
+        <ChatInput
+          input={input}
+          onInputChange={handleInputChange}
+          onSubmit={handleChatSubmit}
+          isLoading={isLoading}
+        />
+        {error && (
+          <div className="px-4 py-2 text-sm text-destructive">
+            Error: {error.message}
+          </div>
+        )}
       </div>
 
-      {activePlugins.map((plugin) => (
-        <PluginPanel
-          key={plugin.pluginId}
-          ref={setPluginRef(plugin.pluginId)}
-          pluginId={plugin.pluginId}
-          pluginUrl={plugin.pluginUrl}
-          pluginName={plugin.pluginName}
-          conversationId={conversationId}
-          userId={userId}
-          sessionId={plugin.sessionId}
-          onClose={() => handlePluginClose(plugin.pluginId)}
-        />
-      ))}
-
-      <ChatInput
-        input={input}
-        onInputChange={handleInputChange}
-        onSubmit={handleChatSubmit}
-        isLoading={isLoading}
-      />
-      {error && (
-        <div className="px-4 py-2 text-sm text-destructive">
-          Error: {error.message}
+      {/* Right column: plugin panels */}
+      {hasActivePlugins && (
+        <div className="w-1/2 flex flex-col overflow-hidden">
+          {activePlugins.map((plugin) => (
+            <PluginPanel
+              key={plugin.pluginId}
+              ref={setPluginRef(plugin.pluginId)}
+              pluginId={plugin.pluginId}
+              pluginUrl={plugin.pluginUrl}
+              pluginName={plugin.pluginName}
+              conversationId={conversationId}
+              userId={userId}
+              sessionId={plugin.sessionId}
+              onClose={() => handlePluginClose(plugin.pluginId)}
+            />
+          ))}
         </div>
       )}
     </div>
