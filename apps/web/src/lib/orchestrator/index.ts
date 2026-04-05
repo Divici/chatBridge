@@ -62,9 +62,13 @@ function buildToolsFromPlugins(
         description: t.description,
         parameters: jsonSchema(t.parameters as JSONSchema7),
         execute: async (args) => {
+          // For tools that just open a plugin UI (route is "/"), skip the API call
+          // and return a success message. The iframe mounting is handled by the client.
+          if (t.route === "/") {
+            return { success: true, message: `${plugin.name} is now open.` };
+          }
+
           // Auto-inject live state into tool args for the matching plugin.
-          // This ensures the plugin API always gets the real current state
-          // regardless of what the AI passes.
           const liveState = liveStateMap.get(plugin.id);
           let enrichedArgs = args as Record<string, unknown>;
           if (liveState && liveState.state.fen) {

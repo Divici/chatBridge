@@ -30,7 +30,7 @@ export const CLIENT_PLUGINS: Record<string, ClientPluginInfo> = {
   whiteboard: {
     id: "whiteboard",
     name: "Whiteboard",
-    url: process.env.NEXT_PUBLIC_WHITEBOARD_APP_URL || "https://theboardforge.vercel.app",
+    url: process.env.NEXT_PUBLIC_WHITEBOARD_APP_URL || "https://theboardforge.vercel.app/board",
   },
 };
 
