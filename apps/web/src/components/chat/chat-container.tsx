@@ -160,25 +160,28 @@ export function ChatContainer({
 
   const hasActivePlugins = activePlugins.length > 0;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [chatWidth, setChatWidth] = useState<number | null>(null);
+  const [pluginWidth, setPluginWidth] = useState<number | null>(null);
 
-  // Initialize chat width to 50% of container on first plugin mount
+  // Initialize plugin width to 50% of container when first plugin mounts
   useEffect(() => {
-    if (hasActivePlugins && chatWidth === null && containerRef.current) {
-      setChatWidth(Math.floor(containerRef.current.offsetWidth * 0.45));
+    if (hasActivePlugins && pluginWidth === null && containerRef.current) {
+      setPluginWidth(Math.floor(containerRef.current.offsetWidth * 0.5));
     }
     if (!hasActivePlugins) {
-      setChatWidth(null);
+      setPluginWidth(null);
     }
-  }, [hasActivePlugins, chatWidth]);
+  }, [hasActivePlugins, pluginWidth]);
 
   const handleResize = useCallback(
     (deltaX: number) => {
-      setChatWidth((prev) => {
+      // Dragging right makes plugin smaller, dragging left makes it bigger
+      setPluginWidth((prev) => {
         if (prev === null || !containerRef.current) return prev;
-        const maxWidth = containerRef.current.offsetWidth - MIN_CHAT_WIDTH_PX;
-        const next = prev + deltaX;
-        return Math.max(MIN_CHAT_WIDTH_PX, Math.min(maxWidth, next));
+        const containerWidth = containerRef.current.offsetWidth;
+        const next = prev - deltaX;
+        const minPlugin = 200;
+        const maxPlugin = containerWidth - MIN_CHAT_WIDTH_PX;
+        return Math.max(minPlugin, Math.min(maxPlugin, next));
       });
     },
     []
@@ -186,10 +189,10 @@ export function ChatContainer({
 
   return (
     <div ref={containerRef} className="flex h-full">
-      {/* Left column: chat */}
+      {/* Left column: chat — takes remaining space */}
       <div
-        className="flex flex-col min-w-0"
-        style={{ width: hasActivePlugins && chatWidth ? `${chatWidth}px` : "100%", flexShrink: 0 }}
+        className="flex flex-col min-w-0 flex-1"
+        style={{ minWidth: MIN_CHAT_WIDTH_PX }}
       >
         <div className="flex-1 min-h-0 overflow-y-auto">
           <MessageList messages={messages} isLoading={isLoading} />
@@ -210,9 +213,12 @@ export function ChatContainer({
       {/* Resize handle */}
       {hasActivePlugins && <ResizeHandle onResize={handleResize} />}
 
-      {/* Right column: plugin panels */}
+      {/* Right column: plugin panels — fixed width, resizable */}
       {hasActivePlugins && (
-        <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <div
+          className="flex flex-col overflow-hidden"
+          style={{ width: pluginWidth ?? "50%", flexShrink: 0 }}
+        >
           {activePlugins.map((plugin) => (
             <PluginPanel
               key={plugin.pluginId}
