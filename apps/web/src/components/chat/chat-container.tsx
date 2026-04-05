@@ -192,7 +192,7 @@ export function ChatContainer({
       {/* Left column: chat — takes remaining space */}
       <div
         className="flex flex-col min-w-0 flex-1"
-        style={{ minWidth: MIN_CHAT_WIDTH_PX }}
+        style={hasActivePlugins ? { minWidth: MIN_CHAT_WIDTH_PX } : undefined}
       >
         <div className="flex-1 min-h-0 overflow-y-auto">
           <MessageList messages={messages} isLoading={isLoading} />
@@ -213,10 +213,10 @@ export function ChatContainer({
       {/* Resize handle */}
       {hasActivePlugins && <ResizeHandle onResize={handleResize} />}
 
-      {/* Right column: plugin panels — fixed width, resizable */}
+      {/* Right column: plugin panels — fixed width, resizable, full height */}
       {hasActivePlugins && (
         <div
-          className="flex flex-col overflow-hidden"
+          className="flex flex-col h-full overflow-hidden"
           style={{ width: pluginWidth ?? "50%", flexShrink: 0 }}
         >
           {activePlugins.map((plugin) => (

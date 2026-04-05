@@ -93,15 +93,16 @@ export const PluginPanel = forwardRef<PluginPanelHandle, PluginPanelProps>(
         )}
 
         {!hasError && (
-          <iframe
-            ref={iframeRef}
-            src={pluginUrl}
-            sandbox={sandboxAttr}
-            className="flex-1"
-            style={{ width: "100%", border: "none" }}
-            title={`${pluginName} plugin`}
-            onError={() => setHasError(true)}
-          />
+          <div className="flex-1 min-h-0">
+            <iframe
+              ref={iframeRef}
+              src={pluginUrl}
+              sandbox={sandboxAttr}
+              style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+              title={`${pluginName} plugin`}
+              onError={() => setHasError(true)}
+            />
+          </div>
         )}
       </div>
     );
