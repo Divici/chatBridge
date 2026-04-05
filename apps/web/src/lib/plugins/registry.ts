@@ -297,7 +297,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginConfig> = {
     version: "1.0.0",
     url: getPluginUrl(
       "NEXT_PUBLIC_WHITEBOARD_APP_URL",
-      "https://theboardforge.vercel.app/board"
+      "https://theboardforge.vercel.app"
     ),
     icon: "🎨",
     tools: [

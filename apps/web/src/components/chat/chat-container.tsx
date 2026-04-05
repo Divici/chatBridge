@@ -119,11 +119,19 @@ export function ChatContainer({
           .then((session) => {
             setActivePlugins((prev) => {
               if (prev.some((p) => p.pluginId === plugin.id)) return prev;
+
+              // For the whiteboard, create an isolated private board URL
+              let pluginUrl = plugin.url;
+              if (plugin.id === "whiteboard") {
+                const roomId = `chatbridge-${conversationId.slice(0, 8)}`;
+                pluginUrl = `${plugin.url}/board?room=${roomId}&board=Drawing`;
+              }
+
               return [
                 ...prev,
                 {
                   pluginId: plugin.id,
-                  pluginUrl: plugin.url,
+                  pluginUrl,
                   pluginName: plugin.name,
                   sessionId: session.id,
                 },
