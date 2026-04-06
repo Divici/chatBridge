@@ -196,8 +196,10 @@ export function ChatContainer({
           isLoading={isLoading}
         />
         {error && (
-          <div className="px-4 py-2 text-sm text-destructive">
-            Error: {error.message}
+          <div className="mx-auto max-w-3xl px-4 py-2">
+            <div className="rounded-md bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
+              Something went wrong. {error.message || "Please try again."}
+            </div>
           </div>
         )}
       </div>

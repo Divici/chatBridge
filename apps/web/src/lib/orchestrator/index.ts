@@ -89,6 +89,8 @@ function buildToolsFromPlugins(
 
             const endpoint = `${plugin.url}${t.route}`;
 
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 10000);
             try {
               const response = await fetch(endpoint, {
                 method: "POST",
@@ -97,7 +99,9 @@ function buildToolsFromPlugins(
                   Authorization: `Bearer ${accessToken}`,
                 },
                 body: JSON.stringify(enrichedArgs),
+                signal: controller.signal,
               });
+              clearTimeout(timeout);
 
               if (!response.ok) {
                 const errorText = await response.text();
@@ -106,6 +110,10 @@ function buildToolsFromPlugins(
 
               return await response.json();
             } catch (error) {
+              clearTimeout(timeout);
+              if (error instanceof Error && error.name === 'AbortError') {
+                return { error: `Tool call timed out after 10 seconds. The ${plugin.name} app may be unavailable.` };
+              }
               return { error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}` };
             }
           }
@@ -113,12 +121,16 @@ function buildToolsFromPlugins(
           // Non-auth plugins
           const endpoint = `${plugin.url}${t.route}`;
 
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 10000);
           try {
             const response = await fetch(endpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(enrichedArgs),
+              signal: controller.signal,
             });
+            clearTimeout(timeout);
 
             if (!response.ok) {
               const errorText = await response.text();
@@ -127,6 +139,10 @@ function buildToolsFromPlugins(
 
             return await response.json();
           } catch (error) {
+            clearTimeout(timeout);
+            if (error instanceof Error && error.name === 'AbortError') {
+              return { error: `Tool call timed out after 10 seconds. The ${plugin.name} app may be unavailable.` };
+            }
             return { error: `Failed to call plugin: ${error instanceof Error ? error.message : "Unknown error"}` };
           }
         },
@@ -295,6 +311,14 @@ ${hasActivePlugins ? "- Active app states are shown above. Do NOT start an app t
 ${hasActivePlugins ? "- A live chess state is shown above. That FEN is the CURRENT board. NEVER call chess_start_game or chess_get_board_state when you can see a live state above." : ""}
 - When the user asks for advice or "what should I do?", ALWAYS call chess_analyze_position to get engine-recommended moves. Do NOT try to analyze the FEN yourself — the engine gives better suggestions.
 - When the user asks you to play as black, call chess_analyze_position first, then call chess_make_move with the suggested move.
+
+## Routing Rules
+- Only invoke a tool when the user CLEARLY wants to use that app. If unsure, ask the user which app they mean.
+- "play a game" → ask if they mean chess or something else, don't assume
+- "show me something" → ask what they want (weather? whiteboard? flashcards?)
+- If the user is talking about a topic that happens to match an app name (e.g., discussing weather in a science class), do NOT invoke the weather tool unless they explicitly ask for weather data
+- Never invoke multiple app tools in the same response unless the user specifically asks for it
+- If a tool call fails, explain what happened and suggest the user try again. Do not retry automatically.
 
 ## Guidelines
 - Be concise. 1-3 sentences unless the user asks for detail.
