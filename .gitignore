@@ -196,5 +196,6 @@ apps/*/.env
 apps/*/.env.local
 packages/*/node_modules
 STUDY_GUIDE.md
+DEMO_SCRIPT.md
 memory-bank/
 .claude/
